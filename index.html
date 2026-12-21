@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Rattle Diff · Solana IDL review</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <header>
+    <strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#103d35"/><path d="M7 10h12l-4-4m10 16H13l4 4" stroke="#b9f692" stroke-width="2.4" fill="none"/></svg> Rattle Diff</strong>
+    <span class="local">● &nbsp; Offline &nbsp; / &nbsp; rattle/0.1</span>
+  </header>
+  <h1>Review interface changes</h1>
+  <p>Choose two native Rattle IDLs. Both files stay on this device.</p>
+  <section class="inputs" aria-label="Compare files">
+    <label><small>01 &nbsp; BEFORE</small><b id="oldName">before.json</b><span>Choose JSON</span><input type="file" id="old" accept=".json,application/json"></label>
+    <label><small>02 &nbsp; AFTER</small><b id="newName">after.json</b><span>Choose JSON</span><input type="file" id="new" accept=".json,application/json"></label>
+  </section>
+  <nav>
+    <span id="status" role="status"></span>
+    <button id="reset">Load example</button>
+    <button id="save">Save report ↓</button>
+  </nav>
+  <section class="results" aria-label="Report">
+    <div id="filters"></div>
+    <div id="rows"></div>
+  </section>
+  <footer>Check program behavior and migration requirements separately. This report compares declared interfaces only.</footer>
+</main>
+<script src="diff.js"></script>
+<script src="sample.js"></script>
+<script src="ui.js"></script>
+</html>

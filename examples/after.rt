@@ -1,0 +1,25 @@
+#![dialect(Rust)]
+#[repr(C)]
+struct Meter {
+    value: u64,
+    epoch: u64,
+}
+
+#[accounts]
+struct Read {
+    #[signer]
+    viewer: Account,
+    meter: Account<Meter>,
+}
+
+#[instruction(3)]
+fn read(a: &Read, scale: u32) -> u64 {
+    sol::log_u64(a.meter.value, scale as u64, 0, 0, 0);
+    0
+}
+
+#[instruction(4)]
+fn epoch(a: &Read) -> u64 {
+    sol::log_u64(a.meter.epoch, 0, 0, 0, 0);
+    0
+}

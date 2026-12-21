@@ -1,0 +1,47 @@
+* {box-sizing:border-box}
+body {margin:0; background:#f6f7f3; color:#142f2b; font:16px/1.5 system-ui,sans-serif}
+main {max-width:1020px; margin:auto; padding:0 32px 36px}
+header,nav,header strong,#filters {display:flex;align-items:center;gap:12px}
+header {justify-content:space-between; border-bottom:1px solid #d9dfd9; padding:22px 0}
+header strong {font-size:21px;letter-spacing:-.8px}
+.local,small,code,.badge {font:13px/1.55 ui-monospace,monospace}
+.local {color:#256548}
+h1 {font-size:clamp(30px,4vw,46px);letter-spacing:-.05em;line-height:1.12;margin:40px 0 8px}
+p,footer,#status {color:#4d645e;margin:0}
+.inputs {display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+label,.results {border:1px solid #d4dcd6;background:white;border-radius:14px}
+label {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;position:relative;padding:20px 22px;gap:4px 8px;cursor:pointer}
+label:hover,label:focus-within {outline:2px solid #25775e}
+label b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}
+small {grid-column:1/-1;color:#58706a;letter-spacing:1px}
+label span,button {font:600 14px system-ui;border:0;color:#174d41;cursor:pointer;background:transparent;border-radius:8px;padding:10px 13px}
+label span {background:#e8f3ed}
+input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+nav {margin:15px 0 24px;flex-wrap:wrap}
+#status {margin-right:auto;font-size:14px}
+#status.error {color:#a5270e}
+button:hover {background:#f1f4ea}
+#save,#filters [aria-pressed=true] {background:#143f36;color:white}
+#save:disabled {opacity:.4}
+#filters {padding:14px 20px;gap:4px;flex-wrap:wrap}
+article {border-top:1px solid #e3e8e3;display:grid;grid-template-columns:95px minmax(0,1fr) minmax(160px,35%);gap:15px;align-items:center;padding:17px 22px}
+.badge {border-radius:5px;text-align:center;font-weight:bold;padding:3px 0}
+.breaking {background:#ffebe2;color:#9f3212}
+.review {background:#fff2bf;color:#775000}
+.added {background:#d9f7db;color:#156237}
+code {overflow-wrap:anywhere;font-size:14px}
+article div code {font-weight:600}
+article div span {display:block;color:#596c69;font-size:13px;margin-top:3px}
+#rows>p {padding:24px}
+footer {font-size:13px;margin-top:20px}
+@media(max-width:700px){
+  main {padding:0 16px 24px}
+  .inputs,article {grid-template-columns:1fr;gap:10px}
+  .badge {width:90px}
+  #status {width:100%}
+  #filters {padding:10px}
+  #filters button {font-size:13px;padding:8px}
+  .local {font-size:11px}
+  header strong {font-size:18px;gap:7px}
+  label {padding:14px}
+}

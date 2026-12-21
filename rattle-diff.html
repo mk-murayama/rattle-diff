@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z3QjWgdHUgtphLa2p6UMIG515QCM/Fdd7HEWRqRb7J4=' 'sha256-bY7XlUuSX6dA1CKmxFhEMdvL79ShQF/5dzj34Qv731U=' 'sha256-NQMEf7ymuHMCAOTy2XXPKkrFICxGT7vFCsGKlniDl8M='; style-src 'sha256-LxSl6TU8u5x2LDZw+gqrRI5wsugqbhImMkzZtgx4sDY='; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Rattle Diff · Solana IDL review</title>
+<style>* {box-sizing:border-box}
+body {margin:0; background:#f6f7f3; color:#142f2b; font:16px/1.5 system-ui,sans-serif}
+main {max-width:1020px; margin:auto; padding:0 32px 36px}
+header,nav,header strong,#filters {display:flex;align-items:center;gap:12px}
+header {justify-content:space-between; border-bottom:1px solid #d9dfd9; padding:22px 0}
+header strong {font-size:21px;letter-spacing:-.8px}
+.local,small,code,.badge {font:13px/1.55 ui-monospace,monospace}
+.local {color:#256548}
+h1 {font-size:clamp(30px,4vw,46px);letter-spacing:-.05em;line-height:1.12;margin:40px 0 8px}
+p,footer,#status {color:#4d645e;margin:0}
+.inputs {display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+label,.results {border:1px solid #d4dcd6;background:white;border-radius:14px}
+label {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;position:relative;padding:20px 22px;gap:4px 8px;cursor:pointer}
+label:hover,label:focus-within {outline:2px solid #25775e}
+label b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}
+small {grid-column:1/-1;color:#58706a;letter-spacing:1px}
+label span,button {font:600 14px system-ui;border:0;color:#174d41;cursor:pointer;background:transparent;border-radius:8px;padding:10px 13px}
+label span {background:#e8f3ed}
+input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+nav {margin:15px 0 24px;flex-wrap:wrap}
+#status {margin-right:auto;font-size:14px}
+#status.error {color:#a5270e}
+button:hover {background:#f1f4ea}
+#save,#filters [aria-pressed=true] {background:#143f36;color:white}
+#save:disabled {opacity:.4}
+#filters {padding:14px 20px;gap:4px;flex-wrap:wrap}
+article {border-top:1px solid #e3e8e3;display:grid;grid-template-columns:95px minmax(0,1fr) minmax(160px,35%);gap:15px;align-items:center;padding:17px 22px}
+.badge {border-radius:5px;text-align:center;font-weight:bold;padding:3px 0}
+.breaking {background:#ffebe2;color:#9f3212}
+.review {background:#fff2bf;color:#775000}
+.added {background:#d9f7db;color:#156237}
+code {overflow-wrap:anywhere;font-size:14px}
+article div code {font-weight:600}
+article div span {display:block;color:#596c69;font-size:13px;margin-top:3px}
+#rows>p {padding:24px}
+footer {font-size:13px;margin-top:20px}
+@media(max-width:700px){
+  main {padding:0 16px 24px}
+  .inputs,article {grid-template-columns:1fr;gap:10px}
+  .badge {width:90px}
+  #status {width:100%}
+  #filters {padding:10px}
+  #filters button {font-size:13px;padding:8px}
+  .local {font-size:11px}
+  header strong {font-size:18px;gap:7px}
+  label {padding:14px}
+}
+</style>
+<main>
+  <header>
+    <strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#103d35"/><path d="M7 10h12l-4-4m10 16H13l4 4" stroke="#b9f692" stroke-width="2.4" fill="none"/></svg> Rattle Diff</strong>
+    <span class="local">● &nbsp; Offline &nbsp; / &nbsp; rattle/0.1</span>
+  </header>
+  <h1>Review interface changes</h1>
+  <p>Choose two native Rattle IDLs. Both files stay on this device.</p>
+  <section class="inputs" aria-label="Compare files">
+    <label><small>01 &nbsp; BEFORE</small><b id="oldName">before.json</b><span>Choose JSON</span><input type="file" id="old" accept=".json,application/json"></label>
+    <label><small>02 &nbsp; AFTER</small><b id="newName">after.json</b><span>Choose JSON</span><input type="file" id="new" accept=".json,application/json"></label>
+  </section>
+  <nav>
+    <span id="status" role="status"></span>
+    <button id="reset">Load example</button>
+    <button id="save">Save report ↓</button>
+  </nav>
+  <section class="results" aria-label="Report">
+    <div id="filters"></div>
+    <div id="rows"></div>
+  </section>
+  <footer>Check program behavior and migration requirements separately. This report compares declared interfaces only.</footer>
+</main>
+<script>"use strict";
+
+// Both the CLI and the local HTML page execute this module.
+const RattleDiff = (() => {
+  const sections = ["instructions", "accounts", "layouts", "types", "events", "errors"];
+  const levels = ["breaking", "review", "added"];
+
+  function parse(source) {
+    // Some account constraints contain u64 literals. Never compare rounded values.
+    return JSON.parse(source, (_, value, context) => {
+      if (typeof value !== "number" || Number.isSafeInteger(value)) return value;
+      if (!context?.source || !/^-?\d+$/.test(context.source))
+        throw new Error("Use a current browser or Node 22+ for large integers");
+      return BigInt(context.source);
+    });
+  }
+
+  function stringify(value, indent) {
+    return JSON.stringify(value, (_, v) => typeof v === "bigint" ? v.toString() : v, indent);
+  }
+
+  function same(a, b) {
+    if (Object.is(a, b)) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length &&
+      keys.every(key => Object.hasOwn(b, key) && same(a[key], b[key]));
+  }
+
+  function index(items, group, key = "name") {
+    if (!Array.isArray(items)) throw new Error(group + " must be an array");
+    const map = new Map();
+    for (const item of items) {
+      if (!item || typeof item.name !== "string" || !item.name)
+        throw new Error("Missing name in " + group);
+      if (map.has(item[key])) throw new Error("Duplicate " + key + " in " + group);
+      map.set(item[key], item);
+    }
+    return map;
+  }
+
+  function validate(idl) {
+    if (idl?.idl !== "rattle/0.1") throw new Error("Expected native rattle/0.1 IDL");
+    index(idl.instructions, "instructions", "discriminator");
+    index(idl.errors ?? [], "errors", "code");
+    const result = new Map();
+    for (const section of sections) {
+      const items = index(idl[section] === undefined ? [] : idl[section], section);
+      result.set(section, items);
+      for (const item of items.values()) {
+        const path = section + "." + item.name;
+        if (section === "errors") {
+          if (!Number.isInteger(item.code) || item.code < 1 || item.code > 4294967295)
+            throw new Error("Invalid code in " + path);
+          continue;
+        }
+        if (section === "instructions") {
+          if (!Number.isInteger(item.discriminator) || item.discriminator < 0 || item.discriminator > 255)
+            throw new Error("Invalid discriminator in " + path);
+          for (const account of index(item.accounts, path + ".accounts").values()) {
+            if (typeof account.signer !== "boolean" || typeof account.writable !== "boolean")
+              throw new Error("Invalid account flags in " + path);
+          }
+        }
+        const list = section === "instructions" ? item.args : item.fields;
+        for (const field of index(list, path).values()) {
+          if (field.type == null) throw new Error("Missing type in " + path);
+        }
+      }
+    }
+    return result;
+  }
+
+  function compare(before, after) {
+    const old = validate(before), next = validate(after);
+    const changes = [];
+    function add(level, path, message, from = null, to = null) {
+      changes.push({level, path, message, from, to});
+    }
+
+    function properties(a, b, path, ignore, account = false) {
+      const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+      for (const key of [...keys].sort()) {
+        if (ignore.includes(key) || same(a[key], b[key])) continue;
+        let level = "review", message = "Value changed";
+        if (account) {
+          message = "Account rule changed";
+          if (["signer", "writable"].includes(key)) {
+            level = b[key] ? "breaking" : "review";
+            message = b[key] ? "New transaction requirement" : "Requirement removed";
+          } else if (["owner", "address", "data", "seeds", "hasOne", "token", "mint",
+                      "discriminator", "noExtensions"].includes(key) && b[key] != null) {
+            level = "breaking";
+          }
+        } else if (["type","offset","size","align","packed","discriminator","code"].includes(key)) {
+          level = "breaking";
+          message = "Encoding or identity changed";
+        }
+        add(level, path + "." + key, message, a[key], b[key]);
+      }
+    }
+
+    function ordered(a, b, path, account) {
+      const earlier = a.map(x => x.name), later = b.map(x => x.name);
+      if (!same(earlier, later)) {
+        const reorder = earlier.some((name, i) => later.includes(name) && later.indexOf(name) !== i);
+        const breaking = a.length !== b.length || reorder;
+        add(breaking ? "breaking" : "review", path,
+            breaking ? "Ordered fields changed" : "Names changed", earlier, later);
+      }
+      for (let i = 0; i < Math.min(a.length, b.length); i++) {
+        properties(a[i], b[i], path + "[" + i + "]." + a[i].name, ["name"], account);
+      }
+    }
+
+    for (const section of sections) {
+      const left = old.get(section), right = next.get(section);
+      const names = [...new Set([...left.keys(), ...right.keys()])].sort();
+      for (const name of names) {
+        const a = left.get(name), b = right.get(name), path = section + "." + name;
+        if (!b) add("breaking", path, "Removed", name);
+        else if (!a) add("added", path, "Added", null, name);
+        else {
+          const lists = section === "instructions" ? ["accounts","args"] :
+            section === "errors" ? [] : ["fields"];
+          properties(a, b, path, ["name", ...lists]);
+          for (const list of lists) ordered(a[list], b[list], path + "." + list, list === "accounts");
+        }
+      }
+    }
+    properties(before, after, "idl", ["name","idl", ...sections]);
+    return changes.sort((a,b) => levels.indexOf(a.level) - levels.indexOf(b.level));
+  }
+  return {parse, stringify, compare, levels};
+})();
+
+if (typeof module !== "undefined") module.exports = RattleDiff;
+</script>
+<script>const sample = [{"idl":"rattle/0.1","name":"before","instructions":[{"name":"read","discriminator":3,"accounts":[{"name":"viewer","signer":false,"writable":false},{"name":"meter","signer":false,"writable":false,"owner":"program","data":"Meter"}],"args":[{"name":"scale","type":"u64"}]}],"accounts":[{"name":"Meter","discriminator":[5,115,227,240,63,166,206,182],"size":8,"fields":[{"name":"value","type":"u64","offset":0}]}],"layouts":[],"events":[],"errors":[{"code":100,"name":"UnknownInstruction","msg":"The first byte of the instruction data names no instruction"},{"code":101,"name":"InstructionDataLength","msg":"The instruction data's length isn't what the arguments need"},{"code":2000,"name":"NotEnoughAccounts","msg":"Fewer accounts than the instruction declares"},{"code":2001,"name":"DuplicateAccount","msg":"A declared account is passed twice"},{"code":2002,"name":"MissingSignature","msg":"An account that must sign didn't"},{"code":2003,"name":"NotWritable","msg":"An account that must be writable was passed read-only"},{"code":2004,"name":"WrongOwner","msg":"An account has the wrong owner"},{"code":2005,"name":"DataTooSmall","msg":"An account's data is smaller than its type"},{"code":2006,"name":"WrongAddress","msg":"An account isn't the address it must be"},{"code":2007,"name":"WrongDiscriminator","msg":"An account's data doesn't start with its type's discriminator"},{"code":2008,"name":"WrongSeeds","msg":"An account isn't the address of its seeds"},{"code":2009,"name":"WrongMint","msg":"A token account is of another mint"},{"code":2010,"name":"WrongAuthority","msg":"A token account is owned by someone else"},{"code":2011,"name":"WrongAccountType","msg":"A mint or token account isn't one"},{"code":2012,"name":"NotInitialized","msg":"A mint or token account isn't initialized"},{"code":2013,"name":"Frozen","msg":"A token account is frozen"},{"code":2014,"name":"DiscriminatorAlreadySet","msg":"An account to initialize already has a discriminator"},{"code":2015,"name":"AccountInUse","msg":"An account to create already has data or an owner other than the system program"},{"code":2016,"name":"CloseIntoItself","msg":"An account to close is also the one to receive its lamports"},{"code":2017,"name":"HasOneMismatch","msg":"An account's data doesn't hold the key of the account it names"},{"code":2018,"name":"ConstraintFailed","msg":"An account's #[constraint] doesn't hold"},{"code":2019,"name":"ReallocTooLarge","msg":"An account would grow by more than 10,240 bytes in one instruction, or shrink below its type"}],"types":[],"encoding":{"instruction":"discriminator as 1 byte, then each argument in order as Borsh encodes it: integers little-endian, packed with no padding","bool":"1 byte, 0 or 1","bytes":"a u32 length, then the bytes; a string's must be UTF-8","option":"1 byte, 0 (None) or 1 (Some, then the value)","vec":"a u32 count, then the elements"}},{"idl":"rattle/0.1","name":"after","instructions":[{"name":"read","discriminator":3,"accounts":[{"name":"viewer","signer":true,"writable":false},{"name":"meter","signer":false,"writable":false,"owner":"program","data":"Meter"}],"args":[{"name":"scale","type":"u32"}]},{"name":"epoch","discriminator":4,"accounts":[{"name":"viewer","signer":true,"writable":false},{"name":"meter","signer":false,"writable":false,"owner":"program","data":"Meter"}],"args":[]}],"accounts":[{"name":"Meter","discriminator":[5,115,227,240,63,166,206,182],"size":16,"fields":[{"name":"value","type":"u64","offset":0},{"name":"epoch","type":"u64","offset":8}]}],"layouts":[],"events":[],"errors":[{"code":100,"name":"UnknownInstruction","msg":"The first byte of the instruction data names no instruction"},{"code":101,"name":"InstructionDataLength","msg":"The instruction data's length isn't what the arguments need"},{"code":2000,"name":"NotEnoughAccounts","msg":"Fewer accounts than the instruction declares"},{"code":2001,"name":"DuplicateAccount","msg":"A declared account is passed twice"},{"code":2002,"name":"MissingSignature","msg":"An account that must sign didn't"},{"code":2003,"name":"NotWritable","msg":"An account that must be writable was passed read-only"},{"code":2004,"name":"WrongOwner","msg":"An account has the wrong owner"},{"code":2005,"name":"DataTooSmall","msg":"An account's data is smaller than its type"},{"code":2006,"name":"WrongAddress","msg":"An account isn't the address it must be"},{"code":2007,"name":"WrongDiscriminator","msg":"An account's data doesn't start with its type's discriminator"},{"code":2008,"name":"WrongSeeds","msg":"An account isn't the address of its seeds"},{"code":2009,"name":"WrongMint","msg":"A token account is of another mint"},{"code":2010,"name":"WrongAuthority","msg":"A token account is owned by someone else"},{"code":2011,"name":"WrongAccountType","msg":"A mint or token account isn't one"},{"code":2012,"name":"NotInitialized","msg":"A mint or token account isn't initialized"},{"code":2013,"name":"Frozen","msg":"A token account is frozen"},{"code":2014,"name":"DiscriminatorAlreadySet","msg":"An account to initialize already has a discriminator"},{"code":2015,"name":"AccountInUse","msg":"An account to create already has data or an owner other than the system program"},{"code":2016,"name":"CloseIntoItself","msg":"An account to close is also the one to receive its lamports"},{"code":2017,"name":"HasOneMismatch","msg":"An account's data doesn't hold the key of the account it names"},{"code":2018,"name":"ConstraintFailed","msg":"An account's #[constraint] doesn't hold"},{"code":2019,"name":"ReallocTooLarge","msg":"An account would grow by more than 10,240 bytes in one instruction, or shrink below its type"}],"types":[],"encoding":{"instruction":"discriminator as 1 byte, then each argument in order as Borsh encodes it: integers little-endian, packed with no padding","bool":"1 byte, 0 or 1","bytes":"a u32 length, then the bytes; a string's must be UTF-8","option":"1 byte, 0 (None) or 1 (Some, then the value)","vec":"a u32 count, then the elements"}}];
+</script>
+<script>"use strict";
+const {parse, stringify, compare, levels} = RattleDiff;
+const el = id => document.getElementById(id);
+const create = (type, text) => {
+  const node = document.createElement(type);
+  node.textContent = text;
+  return node;
+};
+let changes = [], generation = 0;
+
+function show(filter) {
+  for (const button of el("filters").children)
+    button.setAttribute("aria-pressed", String(button.dataset.level === filter));
+  const rows = el("rows");
+  rows.replaceChildren();
+  for (const item of changes) {
+    if (filter !== "all" && filter !== item.level) continue;
+    const row = document.createElement("article");
+    const badge = create("span", item.level.toUpperCase());
+    badge.className = "badge " + item.level;
+    const title = document.createElement("div");
+    title.append(create("code",item.path), create("span",item.message));
+    const display = v => v === null ? "—" : stringify(v);
+    row.append(badge,title,create("code",display(item.from)+" → "+display(item.to)));
+    rows.append(row);
+  }
+  if (!rows.children.length) rows.append(create("p",changes.length ?
+    "No changes in this category." : "No interface changes detected."));
+}
+
+async function refresh() {
+  const current = ++generation;
+  el("filters").replaceChildren();
+  el("rows").replaceChildren();
+  el("save").disabled = true;
+  const status = el("status");
+  status.className = "";
+  const files = [el("old").files[0],el("new").files[0]];
+  const example = files.every(f => !f);
+  ["oldName","newName"].forEach((id,i) => {
+    el(id).textContent = files[i]?.name ?? (example ? ["before.json","after.json"][i] : "Select a file");
+  });
+  if (!example && !files.every(Boolean)) {
+    status.textContent = "Choose the other file to compare.";
+    return;
+  }
+  try {
+    if (files.some(f => f?.size > 2**21)) throw new Error("Choose files up to 2 MiB.");
+    status.textContent = "Reading files…";
+    const pair = example ? sample : await Promise.all(files.map(async f => parse(await f.text())));
+    if (generation !== current) return;
+    changes = compare(...pair);
+    status.textContent = example ? "Showing the Meter example" : "Comparing local files";
+    for (const level of ["all",...levels]) {
+      const count = changes.filter(c => level === "all" || c.level === level).length;
+      const button = create("button",level[0].toUpperCase()+level.slice(1)+"  "+count);
+      button.dataset.level = level;
+      button.onclick = () => show(level);
+      el("filters").append(button);
+    }
+    show("all");
+    el("save").disabled = false;
+  } catch (error) {
+    if (generation !== current) return;
+    status.className = "error";
+    status.textContent = error.message;
+  }
+}
+el("old").onchange = el("new").onchange = refresh;
+el("reset").onclick = () => {
+  el("old").value = el("new").value = "";
+  refresh();
+};
+el("save").onclick = () => {
+  const link = document.createElement("a");
+  link.download = "rattle-diff.json";
+  link.href = URL.createObjectURL(new Blob([stringify(changes,2)],{type:"application/json"}));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+refresh();
+</script>
+</html>
