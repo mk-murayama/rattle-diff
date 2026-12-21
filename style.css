@@ -172,6 +172,7 @@ article div code {
   font-weight: 600;
 }
 article div span {
+  overflow-wrap: anywhere;
   display: block;
   color: #596c69;
   font-size: 13px;

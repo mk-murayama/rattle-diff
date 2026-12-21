@@ -342,3 +342,53 @@ test("all shipped programs remain stable across JSON reserialization", () => {
     assert.deepEqual(compare(src, parse(stringify(src))), []);
   }
 });
+
+test("impact follows account layout and nested argument references across versions", () => {
+  const result = compare(before, after);
+  assert.deepEqual(
+    result.find((x) => x.path === "accounts.Meter.size").usedBy,
+    ["epoch", "read"],
+  );
+  const source = structuredClone(before);
+  source.layouts = [
+    {
+      name: "Cache",
+      fields: [{ name: "value", type: "u64", offset: 0 }],
+      size: 8,
+      align: 8,
+    },
+  ];
+  source.accounts[0].fields[0].type = { defined: "Cache" };
+  source.types = [{ name: "Bounds", fields: [{ name: "max", type: "u64" }] }];
+  source.instructions[0].args[0].type = { vec: { defined: "Bounds" } };
+  const impacts = changed((x) => {
+    x.layouts[0].size = 16;
+    x.types[0].fields[0].type = "u32";
+  }, source);
+  assert.equal(impacts.length, 2);
+  for (const change of impacts) assert.deepEqual(change.usedBy, ["read"]);
+  assert.match(markdown(impacts), /used by read/);
+});
+
+test("Anchor account names alone never imply a type relationship", () => {
+  const changes = compare(anchorBefore, anchorAfter);
+  assert.equal(
+    changes.find((c) => c.path === "types.Meter.fields").usedBy,
+    undefined,
+  );
+  const source = structuredClone(anchorBefore);
+  source.instructions[0].args[0].type = { defined: { name: "Meter" } };
+  assert.deepEqual(
+    changed((x) => (x.types[0].type.fields[0].type = "u16"), source)[0].usedBy,
+    ["read"],
+  );
+});
+
+test("removing initialization also changes account lifecycle", () => {
+  const source = structuredClone(before);
+  source.instructions[0].accounts[1].init = true;
+  assert.equal(
+    changed((x) => delete x.instructions[0].accounts[1].init, source)[0].level,
+    "breaking",
+  );
+});

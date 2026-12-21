@@ -233,6 +233,39 @@ const RattleDiff = (() => {
     return result;
   }
 
+  // Follow explicit references only. In particular, an Anchor account label
+  // alone cannot identify the type stored in that account.
+  function collectUsage(schema, usage) {
+    for (const ix of schema.get("instructions").values()) {
+      const visited = new Set();
+      function visit(section, name) {
+        const key = section + "." + name;
+        const declaration = schema.get(section).get(name);
+        if (!declaration || visited.has(key)) return;
+        visited.add(key);
+        if (!usage.has(key)) usage.set(key, new Set());
+        usage.get(key).add(ix.name);
+        const target = section === "accounts" ? "layouts" : section;
+        for (const field of declaration.fields) walk(field.type, target);
+        // Anchor enum variant fields and aliases can also contain defined types.
+        if (declaration.type) walk(declaration.type, target);
+      }
+      function walk(type, target) {
+        if (!type || typeof type !== "object") return;
+        if (Object.hasOwn(type, "defined")) {
+          const ref = type.defined;
+          const name = typeof ref === "string" ? ref : ref?.name;
+          if (typeof name === "string") visit(target, name);
+        }
+        for (const [key, child] of Object.entries(type))
+          if (key !== "docs") walk(child, target);
+      }
+      for (const account of ix.accounts)
+        if (typeof account.data === "string") visit("accounts", account.data);
+      for (const arg of ix.args) walk(arg.type, "types");
+      walk(ix.returns, "types");
+    }
+  }
   function compare(before, after) {
     const kind = format(before);
     if (kind !== format(after))
@@ -241,9 +274,15 @@ const RattleDiff = (() => {
     after = normalize(after, kind);
     const old = validate(before, kind === "Rattle"),
       next = validate(after, kind === "Rattle");
+    const usage = new Map();
+    collectUsage(old, usage);
+    collectUsage(next, usage);
     const changes = [];
     function add(level, path, message, from = null, to = null) {
-      changes.push({ level, path, message, from, to });
+      const item = { level, path, message, from, to };
+      const users = usage.get(path.split(".").slice(0, 2).join("."));
+      if (users) item.usedBy = [...users].sort();
+      changes.push(item);
     }
 
     function properties(a, b, path, ignore, account = false) {
@@ -261,6 +300,11 @@ const RattleDiff = (() => {
             message = b[key]
               ? "New transaction requirement"
               : "Requirement removed";
+          } else if (
+            ["init", "realloc", "close", "payer", "space"].includes(key)
+          ) {
+            level = "breaking";
+            message = "Account lifecycle changed";
           } else if (key === "optional") {
             level = to ? "review" : "breaking";
             message = to
@@ -270,11 +314,6 @@ const RattleDiff = (() => {
             [
               "pda",
               "relations",
-              "init",
-              "close",
-              "realloc",
-              "payer",
-              "space",
               "owner",
               "address",
               "data",
@@ -387,7 +426,14 @@ const RattleDiff = (() => {
       for (const c of changes)
         rows.push(
           "| " +
-            [c.level, c.path, c.message, stringify(c.from), stringify(c.to)]
+            [
+              c.level,
+              c.path,
+              c.message +
+                (c.usedBy ? " (used by " + c.usedBy.join(", ") + ")" : ""),
+              stringify(c.from),
+              stringify(c.to),
+            ]
               .map(cell)
               .join(" | ") +
             " |",

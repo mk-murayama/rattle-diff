@@ -4,7 +4,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'sha256-NnHcF7x8uM1vbRg2lBERlpWxiV34IXfepR056K3GaqI=' 'sha256-bY7XlUuSX6dA1CKmxFhEMdvL79ShQF/5dzj34Qv731U=' 'sha256-yNDAJXtfzQi/5SQ21ZZThSlKn+4cChWNf+ibmFgATZc='; style-src 'sha256-kHg6McH8u6r3Q4LLCG6rprMndig4r8Z9WP9D5+8yKK0='; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    content="default-src 'none'; script-src 'sha256-7lWwKxqXInXRz+c/HxsadH0cenuZ0scqvHttp/Tk2JY=' 'sha256-bY7XlUuSX6dA1CKmxFhEMdvL79ShQF/5dzj34Qv731U=' 'sha256-VX8auWRnzSbB7mkq+jhOaU/gQDCJDkvOsuvRXeG4/Gw='; style-src 'sha256-R0SMVH89QJL4w4D1hIWZPkcZk06TEoMLEgTsVQTDp9c='; connect-src 'none'; base-uri 'none'; form-action 'none'"
   />
   <title>Rattle Diff · Solana IDL review</title>
   <style>* {
@@ -181,6 +181,7 @@ article div code {
   font-weight: 600;
 }
 article div span {
+  overflow-wrap: anywhere;
   display: block;
   color: #596c69;
   font-size: 13px;
@@ -548,6 +549,39 @@ const RattleDiff = (() => {
     return result;
   }
 
+  // Follow explicit references only. In particular, an Anchor account label
+  // alone cannot identify the type stored in that account.
+  function collectUsage(schema, usage) {
+    for (const ix of schema.get("instructions").values()) {
+      const visited = new Set();
+      function visit(section, name) {
+        const key = section + "." + name;
+        const declaration = schema.get(section).get(name);
+        if (!declaration || visited.has(key)) return;
+        visited.add(key);
+        if (!usage.has(key)) usage.set(key, new Set());
+        usage.get(key).add(ix.name);
+        const target = section === "accounts" ? "layouts" : section;
+        for (const field of declaration.fields) walk(field.type, target);
+        // Anchor enum variant fields and aliases can also contain defined types.
+        if (declaration.type) walk(declaration.type, target);
+      }
+      function walk(type, target) {
+        if (!type || typeof type !== "object") return;
+        if (Object.hasOwn(type, "defined")) {
+          const ref = type.defined;
+          const name = typeof ref === "string" ? ref : ref?.name;
+          if (typeof name === "string") visit(target, name);
+        }
+        for (const [key, child] of Object.entries(type))
+          if (key !== "docs") walk(child, target);
+      }
+      for (const account of ix.accounts)
+        if (typeof account.data === "string") visit("accounts", account.data);
+      for (const arg of ix.args) walk(arg.type, "types");
+      walk(ix.returns, "types");
+    }
+  }
   function compare(before, after) {
     const kind = format(before);
     if (kind !== format(after))
@@ -556,9 +590,15 @@ const RattleDiff = (() => {
     after = normalize(after, kind);
     const old = validate(before, kind === "Rattle"),
       next = validate(after, kind === "Rattle");
+    const usage = new Map();
+    collectUsage(old, usage);
+    collectUsage(next, usage);
     const changes = [];
     function add(level, path, message, from = null, to = null) {
-      changes.push({ level, path, message, from, to });
+      const item = { level, path, message, from, to };
+      const users = usage.get(path.split(".").slice(0, 2).join("."));
+      if (users) item.usedBy = [...users].sort();
+      changes.push(item);
     }
 
     function properties(a, b, path, ignore, account = false) {
@@ -576,6 +616,11 @@ const RattleDiff = (() => {
             message = b[key]
               ? "New transaction requirement"
               : "Requirement removed";
+          } else if (
+            ["init", "realloc", "close", "payer", "space"].includes(key)
+          ) {
+            level = "breaking";
+            message = "Account lifecycle changed";
           } else if (key === "optional") {
             level = to ? "review" : "breaking";
             message = to
@@ -585,11 +630,6 @@ const RattleDiff = (() => {
             [
               "pda",
               "relations",
-              "init",
-              "close",
-              "realloc",
-              "payer",
-              "space",
               "owner",
               "address",
               "data",
@@ -702,7 +742,14 @@ const RattleDiff = (() => {
       for (const c of changes)
         rows.push(
           "| " +
-            [c.level, c.path, c.message, stringify(c.from), stringify(c.to)]
+            [
+              c.level,
+              c.path,
+              c.message +
+                (c.usedBy ? " (used by " + c.usedBy.join(", ") + ")" : ""),
+              stringify(c.from),
+              stringify(c.to),
+            ]
               .map(cell)
               .join(" | ") +
             " |",
@@ -748,6 +795,8 @@ function show(filter) {
     badge.className = "badge " + item.level;
     const title = document.createElement("div");
     title.append(create("code", item.path), create("span", item.message));
+    if (item.usedBy)
+      title.append(create("span", "Used by " + item.usedBy.join(", ")));
     const display = (v) => (v === null ? "—" : stringify(v));
     row.append(
       badge,

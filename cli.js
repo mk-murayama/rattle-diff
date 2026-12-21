@@ -27,13 +27,17 @@ function main(args) {
   else if (flags.includes("--markdown"))
     process.stdout.write(markdown(changes));
   else {
-    for (const { level, path, message, from, to } of changes) {
+    for (const { level, path, message, from, to, usedBy } of changes) {
       console.log(
         level.toUpperCase().padEnd(9),
         stringify(path).slice(1, -1),
         "—",
         message,
       );
+      if (usedBy)
+        console.log(
+          "          Used by " + stringify(usedBy.join(", ")).slice(1, -1),
+        );
       console.log("          " + stringify(from) + " → " + stringify(to));
     }
     if (!changes.length) console.log("No interface changes detected.");

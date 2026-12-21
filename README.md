@@ -33,7 +33,7 @@ The [updated Meter](examples/after.rt) requires a signer, narrows an argument an
 | Review | Relaxed signer rule, field rename in place, error message or unknown property change | Pass | Fail |
 | Added | New top-level declaration | Pass | Pass |
 
-Exit codes are **0** for pass, **1** for policy failure and **2** for invalid input or usage. Use `--markdown` for human review or `--json` for a list of changes with `level`, `path`, `message`, `from` and `to`. Missing values appear as null. Large integer literals outside the safe JS range are exported as decimal strings.
+Exit codes are **0** for pass, **1** for policy failure and **2** for invalid input or usage. Use `--markdown` for human review or `--json` for a list of changes with `level`, `path`, `message`, `from`, `to` and optional `usedBy`. Missing values appear as null. Large integer literals outside the safe JS range are exported as decimal strings.
 
 ### Embed the comparison
 
@@ -49,6 +49,7 @@ Use `parse` on the original JSON text to preserve u64 integers and reject duplic
 
 ## How matching works
 
+- For changes to account data, layouts and types, `usedBy` lists instructions that explicitly reference the declaration in either version. This follows nested references. Anchor account labels alone cannot establish a data type, so the viewer leaves the field out when the link is unknown.
 - Match declarations by name. A renamed instruction appears as removal and addition. Program filenames are ignored.
 - Compare arguments, instruction accounts and fields by position. Flag renamed fields for review. A change can cause multiple findings.
 - Flatten Anchor account groups in order. Omitted signer, writable and optional flags default to false. Check custom tag prefixes. Compare struct fields positionally and enum or alias bodies as a whole. Changes to a type are reported at the type definition.

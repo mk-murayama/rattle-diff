@@ -29,6 +29,8 @@ function show(filter) {
     badge.className = "badge " + item.level;
     const title = document.createElement("div");
     title.append(create("code", item.path), create("span", item.message));
+    if (item.usedBy)
+      title.append(create("span", "Used by " + item.usedBy.join(", ")));
     const display = (v) => (v === null ? "—" : stringify(v));
     row.append(
       badge,
