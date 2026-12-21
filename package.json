@@ -1,0 +1,31 @@
+{
+  "name": "rattle-diff",
+  "version": "1.0.0",
+  "description": "Offline Solana IDL comparison for Rattle and Anchor programs",
+  "license": "MIT",
+  "repository": "github:mk-murayama/rattle-diff",
+  "main": "diff.js",
+  "bin": {
+    "rattle-diff": "cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "cli.js",
+    "diff.js",
+    "rattle-diff.html",
+    "examples"
+  ],
+  "scripts": {
+    "test": "node --test test.js",
+    "build": "node bundle.js > rattle-diff.html"
+  },
+  "keywords": [
+    "solana",
+    "rattle",
+    "anchor",
+    "idl",
+    "compatibility"
+  ]
+}
