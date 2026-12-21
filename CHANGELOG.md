@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- Compare pairs of legacy Anchor IDLs with inline layouts and older privilege flags.
+- Match moved accounts by name so a reorder does not invent signer or writable changes.
+- Paste JSON on either side, switch between three offline examples and expand review guidance.
+- Pipe one IDL from Git with `-` or run a packaged `--demo`. Add `--explain` to text and Markdown reports.
+- Keep the 1.x JSON report shape and policy exit codes.
+
 ## 1.0.0
 
 First standalone release, extracted from Rattle Kit v0.1.0.

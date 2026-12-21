@@ -77,7 +77,17 @@ const RattleDiff = (() => {
     if (idl?.idl === "rattle/0.1") return "Rattle";
     if (idl?.idl === undefined && idl?.metadata?.spec === "0.1.0")
       return "Anchor";
-    throw new Error("Expected native rattle/0.1 or Anchor spec 0.1.0");
+    if (
+      idl?.idl === undefined &&
+      idl?.metadata?.spec === undefined &&
+      typeof idl?.version === "string" &&
+      typeof idl?.name === "string" &&
+      Array.isArray(idl?.instructions)
+    )
+      return "Legacy Anchor";
+    throw new Error(
+      "Expected Rattle 0.1, Anchor spec 0.1.0 or legacy Anchor IDL",
+    );
   }
 
   function checkTags(items, path, native) {
@@ -106,13 +116,36 @@ const RattleDiff = (() => {
     }
   }
 
-  function anchorAccounts(items, prefix = "") {
+  function anchorAccounts(items, legacy, prefix = "") {
     const out = [];
     for (const item of index(items, "accounts").values()) {
       const name = prefix + item.name;
       if (item.accounts !== undefined) {
-        out.push(...anchorAccounts(item.accounts, name + "."));
+        out.push(...anchorAccounts(item.accounts, legacy, name + "."));
       } else {
+        if (legacy) {
+          const { isMut, isSigner, isOptional = false, ...rest } = item;
+          if (
+            ["writable", "signer", "optional"].some((key) =>
+              Object.hasOwn(rest, key),
+            )
+          )
+            throw new Error("Mixed Anchor flag formats in " + name);
+          out.push({
+            ...rest,
+            name,
+            writable: isMut,
+            signer: isSigner,
+            optional: isOptional,
+          });
+          continue;
+        }
+        if (
+          ["isSigner", "isMut", "isOptional"].some((key) =>
+            Object.hasOwn(item, key),
+          )
+        )
+          throw new Error("Legacy flags in modern Anchor account " + name);
         const leaf = {
           signer: false,
           writable: false,
@@ -152,13 +185,43 @@ const RattleDiff = (() => {
 
   function normalize(idl, kind) {
     if (kind === "Rattle") return idl;
-    if (typeof idl.address !== "string" || !idl.address)
+    const legacy = kind === "Legacy Anchor";
+    if (!legacy && (typeof idl.address !== "string" || !idl.address))
       throw new Error("Missing Anchor program address");
     for (const group of ["instructions", "accounts", "events", "types"]) {
       index(
         idl[group] === undefined && group !== "instructions" ? [] : idl[group],
         group,
       );
+    }
+    if (legacy) {
+      // Older Anchor records names, privileges and inline types. Do not
+      // fabricate missing discriminators or merge distinct IDL dialects.
+      for (const group of ["instructions", "accounts", "events"]) {
+        for (const item of index(
+          idl[group] === undefined ? [] : idl[group],
+          group,
+        ).values()) {
+          if (Object.hasOwn(item, "discriminator"))
+            throw new Error("Unexpected explicit tag in legacy " + group);
+        }
+      }
+      const { address, ...metadata } = idl.metadata ?? {};
+      return {
+        ...idl,
+        metadata,
+        address: address ?? idl.address,
+        instructions: idl.instructions.map((ix) => ({
+          ...ix,
+          accounts: anchorAccounts(ix.accounts, true),
+        })),
+        accounts: (idl.accounts ?? []).map(anchorType),
+        types: (idl.types ?? []).map((item) =>
+          item.type?.kind === "alias"
+            ? { ...item, fields: [] }
+            : anchorType(item),
+        ),
+      };
     }
     checkTags(idl.instructions, "instructions", false);
     const { name, ...metadata } = idl.metadata;
@@ -167,7 +230,7 @@ const RattleDiff = (() => {
       metadata,
       instructions: idl.instructions.map((ix) => ({
         ...ix,
-        accounts: anchorAccounts(ix.accounts),
+        accounts: anchorAccounts(ix.accounts, false),
       })),
       accounts: (idl.accounts ?? []).map((a) => ({ ...a, fields: [] })),
       events: (idl.events ?? []).map((e) => ({ ...e, fields: [] })),
@@ -175,7 +238,8 @@ const RattleDiff = (() => {
     };
   }
 
-  function validate(idl, native) {
+  function validate(idl, kind) {
+    const native = kind === "Rattle";
     if (native) index(idl.instructions, "instructions", "discriminator");
     index(idl.errors ?? [], "errors", "code");
     const result = new Map();
@@ -185,7 +249,10 @@ const RattleDiff = (() => {
         section,
       );
       result.set(section, items);
-      if (section === "accounts" || section === "events")
+      if (
+        kind !== "Legacy Anchor" &&
+        (section === "accounts" || section === "events")
+      )
         checkTags(items.values(), section, native);
       for (const item of items.values()) {
         const path = section + "." + item.name;
@@ -212,6 +279,7 @@ const RattleDiff = (() => {
           ).values()) {
             if (
               typeof account.signer !== "boolean" ||
+              (kind !== "Rattle" && typeof account.optional !== "boolean") ||
               typeof account.writable !== "boolean"
             )
               throw new Error("Invalid account flags in " + path);
@@ -272,8 +340,8 @@ const RattleDiff = (() => {
       throw new Error("Compare files in the same IDL format");
     before = normalize(before, kind);
     after = normalize(after, kind);
-    const old = validate(before, kind === "Rattle"),
-      next = validate(after, kind === "Rattle");
+    const old = validate(before, kind),
+      next = validate(after, kind);
     const usage = new Map();
     collectUsage(old, usage);
     collectUsage(next, usage);
@@ -354,25 +422,29 @@ const RattleDiff = (() => {
     function ordered(a, b, path, account) {
       const earlier = a.map((x) => x.name),
         later = b.map((x) => x.name);
+      const positions = new Map(later.map((name, i) => [name, i]));
+      const moved = earlier.some(
+        (name, i) => positions.has(name) && positions.get(name) !== i,
+      );
+      const structural = moved || a.length !== b.length;
       if (!same(earlier, later)) {
-        const positions = new Map(later.map((name, i) => [name, i]));
-        const reorder = earlier.some(
-          (name, i) => positions.has(name) && positions.get(name) !== i,
-        );
-        const breaking = a.length !== b.length || reorder;
         add(
-          breaking ? "breaking" : "review",
+          structural ? "breaking" : "review",
           path,
-          breaking ? "Ordered fields changed" : "Names changed",
+          structural ? "Ordered fields changed" : "Names changed",
           earlier,
           later,
         );
       }
-      for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      // Compare the same account after an insertion or move. Only fall
+      // back to positional comparisons for a rename without movement.
+      for (let i = 0; i < a.length; i++) {
+        const j = structural ? positions.get(a[i].name) : i;
+        if (j === undefined) continue;
         properties(
           a[i],
-          b[i],
-          path + "[" + i + "]." + a[i].name,
+          b[j],
+          path + "[" + j + "]." + b[j].name,
           ["name"],
           account,
         );
@@ -407,7 +479,44 @@ const RattleDiff = (() => {
       (a, b) => levels.indexOf(a.level) - levels.indexOf(b.level),
     );
   }
-  function markdown(changes) {
+  // Guidance is derived from the declaration only, never from program state.
+  function guidance({ path, level, message }) {
+    if (message === "Removed")
+      return "Find callers that still depend on this declaration before removing it from the client.";
+    if (level === "added")
+      return "Regenerate clients that need this declaration. Existing clients can omit it.";
+    if (path.endsWith(".signer"))
+      return level === "breaking"
+        ? "Provide the required signature. Check that each caller can authorize this account, including CPI callers."
+        : "Verify that the handler still checks the intended authority before accepting unsigned calls.";
+    if (path.endsWith(".writable"))
+      return level === "breaking"
+        ? "Mark this account writable in transaction builders and in callers that pass it through CPI."
+        : "Check whether clients can pass this account read-only and reduce write locks.";
+    if (path.endsWith(".discriminator"))
+      return "Check the tag bytes used by encoders and decoders. Old data may no longer select the same declaration.";
+    if (path.endsWith(".address"))
+      return "Verify the target program and fixed addresses on the intended cluster before signing.";
+    if (message === "Names changed")
+      return "Regenerate named client bindings. Verify that renamed positions still carry the same values.";
+    if (path.endsWith(".accounts"))
+      return "Rebuild the ordered account metas for this instruction. Include callers that construct instructions manually.";
+    if (path.includes(".accounts["))
+      return "Check account derivation, permissions and ownership against the new rules with a previously valid transaction.";
+    if (path.includes(".args") || path.endsWith(".returns"))
+      return "Re-encode representative calls and compare their bytes. Check integer bounds and return decoders in old clients.";
+    if (path.startsWith("accounts.") || path.startsWith("layouts."))
+      return "Decode existing account bytes with the new layout. Confirm allocation, field offsets and whether stored data needs migration.";
+    if (path.startsWith("types."))
+      return "Test both readers and writers of this type. Check stored data and callers that embed it in other structures.";
+    if (path.startsWith("events."))
+      return "Check log parsers and indexers against both event versions.";
+    if (path.startsWith("errors."))
+      return "Update error mappings and confirm clients still handle the intended failure.";
+    return "Review the source change and test existing clients against the upgraded program.";
+  }
+
+  function markdown(changes, { explain = false } = {}) {
     // Character references keep user-provided names inside the table.
     const cell = (value) =>
       String(value).replace(
@@ -439,9 +548,14 @@ const RattleDiff = (() => {
             " |",
         );
     }
+    if (explain && changes.length) {
+      rows.push("", "### Checks for reviewers", "");
+      for (const item of changes)
+        rows.push("- **" + cell(item.path) + "** — " + guidance(item));
+    }
     return rows.join("\n") + "\n";
   }
-  return { parse, stringify, compare, levels, format, markdown };
+  return { parse, stringify, compare, levels, format, markdown, guidance };
 })();
 
 if (typeof module !== "undefined") module.exports = RattleDiff;

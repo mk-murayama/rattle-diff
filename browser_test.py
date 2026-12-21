@@ -3,6 +3,7 @@
 import json
 import os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
@@ -19,9 +20,16 @@ def check(page, url, standalone):
     page.set_default_timeout(4000)
     page.goto(url)
     rows = page.locator("article")
-    expect(rows).to_have_count(5)
+    expect(rows).to_have_count(4)
+    expect(page.locator("#status")).to_contain_text("Anchor")
+    rows.first.locator("summary").click()
+    expect(rows.first.locator("details p")).to_contain_text("signature")
     if os.environ.get("UPDATE_SCREENSHOT") and standalone:
         page.screenshot(path="preview.png", full_page=True)
+    page.click('[data-demo="legacy"]')
+    expect(rows).to_have_count(5)
+    expect(page.locator("#status")).to_contain_text("Legacy Anchor")
+    page.click('[data-demo="rattle"]')
     page.get_by_text("Breaking 4").click()
     expect(rows).to_have_count(4)
     page.fill("#search", "viewer")
@@ -52,7 +60,30 @@ def check(page, url, standalone):
     expect(page.locator("#status.error")).to_be_visible()
     expect(page.locator("#save")).to_be_disabled()
     page.click("#reset")
+    expect(rows).to_have_count(4)
+    page.click('[data-paste="0"]')
+    page.fill("#source", "bad")
+    page.click("#apply")
+    expect(page.locator("#pasteError")).not_to_be_empty()
+    page.fill("#source", Path("examples/before.json").read_text())
+    page.click("#apply")
+    expect(page.locator("#save")).to_be_disabled()
+    page.set_input_files("#new", "examples/after.json")
     expect(rows).to_have_count(5)
+    page.click("#swap")
+    expect(page.locator("#rows")).to_contain_text("Removed")
+    page.click('[data-paste="0"]')
+    expect(page.locator("#source")).to_have_value("")
+    page.fill("#source", Path("examples/before.json").read_text())
+    page.click("#apply")
+    expect(page.locator("#rows")).to_contain_text("No interface changes detected.")
+    page.click('[data-paste="1"]')
+    page.keyboard.press("Escape")
+    expect(page.locator("#paste")).not_to_be_visible()
+    page.click("#reset")
+    for width in [320, 375, 700, 760, 981, 1100]:
+        page.set_viewport_size({"width": width, "height": 800})
+        assert page.evaluate("document.body.scrollWidth") <= width, width
     assert not errors, errors
     if standalone:
         assert requests == [url], requests

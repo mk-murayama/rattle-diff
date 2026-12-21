@@ -157,7 +157,11 @@ test("browser example mirrors compiled fixtures", () => {
   const source = fs.readFileSync(__dirname + "/sample.js", "utf8");
   assert.deepEqual(
     JSON.parse(source.trim().slice("const sample = ".length, -1)),
-    [before, after],
+    {
+      rattle: [before, after],
+      anchor: [anchorBefore, anchorAfter],
+      legacy: [legacyBefore, legacyAfter],
+    },
   );
 });
 
@@ -391,4 +395,99 @@ test("removing initialization also changes account lifecycle", () => {
     changed((x) => delete x.instructions[0].accounts[1].init, source)[0].level,
     "breaking",
   );
+});
+
+const legacyBefore = require("./examples/before.legacy.json");
+const legacyAfter = require("./examples/after.legacy.json");
+
+test("legacy Anchor privilege and inline layout changes", () => {
+  assert.equal(format(legacyBefore), "Legacy Anchor");
+  const result = compare(legacyBefore, legacyAfter);
+  assert.deepEqual(
+    result.map((c) => c.level),
+    ["breaking", "breaking", "breaking", "review", "added"],
+  );
+  assert.equal(result[0].path, "instructions.read.accounts[0].viewer.signer");
+  assert.equal(result[2].path, "accounts.Meter.fields");
+  assert.throws(() => compare(legacyBefore, anchorBefore), /same IDL format/);
+  assert.throws(() =>
+    changed((x) => delete x.instructions[0].accounts[0].isSigner, legacyBefore),
+  );
+  assert.throws(() =>
+    changed((x) => (x.instructions[0].accounts[0].signer = true), legacyBefore),
+  );
+  assert.throws(() =>
+    changed((x) => (x.instructions[0].accounts[0].isMut = true), anchorBefore),
+  );
+});
+
+test("legacy nested account groups, event fields, aliases and addresses", () => {
+  const src = structuredClone(legacyBefore);
+  src.metadata = { address: "11111111111111111111111111111111" };
+  src.instructions[0].accounts = [
+    { name: "actor", accounts: src.instructions[0].accounts },
+  ];
+  src.events = [
+    { name: "Logged", fields: [{ name: "amount", type: "u32", index: false }] },
+  ];
+  src.types = [{ name: "Amount", type: { kind: "alias", value: "u64" } }];
+  for (const edit of [
+    (x) => (x.instructions[0].accounts[0].accounts[1].isMut = true),
+    (x) => (x.metadata.address += "2"),
+    (x) => (x.events[0].fields[0].type = "u64"),
+    (x) => (x.types[0].type.value = "u32"),
+  ])
+    assert.equal(changed(edit, src)[0].level, "breaking");
+});
+
+test("a move is one structural finding, without phantom permission changes", () => {
+  const moved = changed((x) => x.instructions[0].accounts.reverse(), after);
+  assert.equal(moved.length, 1);
+  assert.equal(moved[0].path, "instructions.read.accounts");
+  const both = changed((x) => {
+    const list = x.instructions[0].accounts;
+    list.reverse();
+    list[0].writable = true;
+  }, after);
+  assert.deepEqual(
+    both.map((c) => c.path),
+    [
+      "instructions.read.accounts",
+      "instructions.read.accounts[0].meter.writable",
+    ],
+  );
+});
+
+test("a new leading argument does not change the types of existing arguments", () => {
+  const added = changed((x) =>
+    x.instructions[0].args.unshift({ name: "id", type: "u16" }),
+  );
+  assert.equal(added.length, 1);
+  assert.equal(added[0].level, "breaking");
+  const renamed = changed(
+    (x) => (x.instructions[0].args[0] = { name: "power", type: "u16" }),
+  );
+  assert.equal(renamed.length, 2);
+  assert.equal(renamed[0].level, "breaking");
+});
+
+test("CLI demos, reviewer guidance and stdin on either side", () => {
+  const run = (args, input) =>
+    spawnSync(process.execPath, [__dirname + "/cli.js", ...args], {
+      input,
+      encoding: "utf8",
+    });
+  for (const demo of ["--demo", "--demo=rattle", "--demo=legacy"]) {
+    const out = run([demo, "--explain", "--markdown"]);
+    assert.equal(out.status, 1);
+    assert.match(out.stdout, /Checks for reviewers/);
+    assert.match(out.stdout, /required signature/);
+  }
+  const path = __dirname + "/examples/before.json";
+  assert.equal(run(["-", path], JSON.stringify(before)).status, 0);
+  assert.equal(run([path, "-"], JSON.stringify(after)).status, 1);
+  assert.equal(run(["-", "-"], "{}").status, 2);
+  assert.equal(run([path, "-"], Buffer.from([255])).status, 2);
+  assert.match(run(["-", path], "bad").stderr, /Before input/);
+  assert.equal(run(["--demo", "--json", "--explain"]).status, 2);
 });

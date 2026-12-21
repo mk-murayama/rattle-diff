@@ -4,7 +4,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'sha256-7lWwKxqXInXRz+c/HxsadH0cenuZ0scqvHttp/Tk2JY=' 'sha256-bY7XlUuSX6dA1CKmxFhEMdvL79ShQF/5dzj34Qv731U=' 'sha256-VX8auWRnzSbB7mkq+jhOaU/gQDCJDkvOsuvRXeG4/Gw='; style-src 'sha256-R0SMVH89QJL4w4D1hIWZPkcZk06TEoMLEgTsVQTDp9c='; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    content="default-src 'none'; script-src 'sha256-B2v0+JOp7ZiVpTZCM2pKWY7oxA4NhCKRcsRP2MSFVms=' 'sha256-9eXzZ9lZdwgUUiFuea8bgzMy47HZszS0D1pJ6L/wo3s=' 'sha256-8CrrQsHaiy5gXj859BEE7vLPjrSXrmbIAwuy/Y22tQk='; style-src 'sha256-th9DV427/Y7sMtMzN9IAmONs85m1OxieWdrGsXxsgO4='; connect-src 'none'; base-uri 'none'; form-action 'none'"
   />
   <title>Rattle Diff · Solana IDL review</title>
   <style>* {
@@ -63,43 +63,70 @@ footer,
   color: #4d645e;
   margin: 0;
 }
+
+.examples,
+.actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.examples {
+  margin-top: 18px;
+}
+.examples span {
+  font-size: 14px;
+  color: #58706a;
+  margin-right: 6px;
+}
+.examples button {
+  padding: 5px 12px;
+  border-radius: 40px;
+  border: 1px solid #cfdbd4;
+  font-size: 13px;
+}
+.examples [aria-pressed="true"] {
+  color: #124738;
+  border-color: #91bfac;
+  background: #def3e6;
+}
 .inputs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-top: 26px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  margin-top: 18px;
 }
-label,
-.results {
+.panel,
+.results,
+dialog {
   border: 1px solid #d4dcd6;
   background: white;
   border-radius: 14px;
 }
-label {
+.panel {
+  padding: 16px 20px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  position: relative;
-  padding: 20px 22px;
-  gap: 4px 8px;
-  cursor: pointer;
+  gap: 3px 8px;
 }
-label:hover,
-label:focus-within {
-  outline: 2px solid #25775e;
-}
-label b {
+.panel b {
+  grid-row: 2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 18px;
+  font-size: 17px;
+}
+.panel .actions {
+  grid-column: 2;
+  grid-row: 1/3;
 }
 small {
-  grid-column: 1/-1;
   color: #58706a;
   letter-spacing: 1px;
 }
-label span,
+label,
 button {
   font: 600 14px system-ui;
   border: 0;
@@ -109,8 +136,87 @@ button {
   border-radius: 8px;
   padding: 10px 13px;
 }
-label span {
+label {
+  position: relative;
   background: #e8f3ed;
+}
+label:hover,
+label:focus-within {
+  outline: 2px solid #25775e;
+}
+.panel button,
+.panel label {
+  font-size: 13px;
+  padding: 9px;
+}
+#swap {
+  font-size: 22px;
+  padding: 5px 9px;
+}
+#swap:hover {
+  background: #e0ede6;
+}
+dialog {
+  width: min(640px, 94vw);
+  padding: 24px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #142f2b66;
+}
+dialog h2 {
+  margin-top: 0;
+}
+dialog textarea {
+  display: block;
+  width: 100%;
+  min-height: 34vh;
+  resize: vertical;
+  font: 14px/1.5 monospace;
+  border-radius: 8px;
+  border: 1px solid #bbc9c2;
+  margin: 14px 0;
+  padding: 14px;
+}
+dialog .actions {
+  justify-content: flex-end;
+}
+#pasteError {
+  color: #a5270e;
+  overflow-wrap: anywhere;
+}
+#apply {
+  background: #143f36;
+  color: white;
+}
+#status {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+a {
+  color: #145141;
+}
+details {
+  grid-column: 2 / -1;
+  font-size: 14px;
+  color: #3a594f;
+}
+summary {
+  cursor: pointer;
+  color: #256548;
+  font-weight: 600;
+  font-size: 13px;
+}
+details[open] {
+  background: #f3f8f4;
+  padding: 12px 16px;
+  border-radius: 8px;
+}
+details p {
+  margin-top: 6px;
+}
+article {
+  row-gap: 6px;
 }
 input[type="file"] {
   position: absolute;
@@ -151,7 +257,7 @@ article {
   border-top: 1px solid #e3e8e3;
   display: grid;
   grid-template-columns: 95px minmax(0, 1fr) minmax(160px, 35%);
-  gap: 15px;
+  gap: 6px 15px;
   align-items: center;
   padding: 17px 22px;
 }
@@ -198,7 +304,6 @@ footer {
   main {
     padding: 0 16px 24px;
   }
-  .inputs,
   article {
     grid-template-columns: 1fr;
     gap: 10px;
@@ -222,9 +327,6 @@ footer {
   header strong {
     font-size: 18px;
     gap: 7px;
-  }
-  label {
-    padding: 14px;
   }
 }
 
@@ -259,6 +361,44 @@ button:disabled {
     padding: 8px;
   }
 }
+
+@media (max-width: 980px) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel .actions {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 5px;
+  }
+}
+@media (max-width: 700px) {
+  .examples span {
+    width: 100%;
+  }
+  .examples button {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .inputs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .panel {
+    padding: 10px 14px;
+  }
+  #swap {
+    justify-self: center;
+    transform: rotate(90deg);
+    padding: 0 3px;
+  }
+  details {
+    grid-column: 1;
+  }
+  h1 {
+    margin-top: 24px;
+  }
+}
 </style>
   <main>
     <header>
@@ -274,29 +414,77 @@ button:disabled {
         </svg>
         Rattle Diff</strong
       >
-      <span class="local">● &nbsp; Offline &nbsp; / &nbsp; v1.0</span>
+      <span class="local">● &nbsp; Offline &nbsp; / &nbsp; v1.1</span>
     </header>
-    <h1>Review interface changes</h1>
-    <p>Compare two Rattle or Anchor IDLs. Both files stay on this device.</p>
+    <h1>Review Solana IDL changes</h1>
+    <p>Compare Anchor or Rattle programs. Your files stay on this device.</p>
+    <div class="examples">
+      <span>Try an example</span>
+      <button data-demo="anchor" id="reset">Anchor</button>
+      <button data-demo="legacy">Legacy Anchor</button>
+      <button data-demo="rattle">Rattle</button>
+    </div>
     <section class="inputs" aria-label="Compare files">
-      <label
-        ><small>01 &nbsp; BEFORE</small><b id="oldName">before.json</b
-        ><span>Choose JSON</span
-        ><input type="file" id="old" accept=".json,application/json"
-      /></label>
-      <label
-        ><small>02 &nbsp; AFTER</small><b id="newName">after.json</b
-        ><span>Choose JSON</span
-        ><input type="file" id="new" accept=".json,application/json"
-      /></label>
+      <div class="panel">
+        <small>01 &nbsp; BEFORE</small>
+        <b id="oldName"></b>
+        <div class="actions">
+          <label
+            >Choose file<input
+              type="file"
+              id="old"
+              accept=".json,application/json"
+              aria-label="Choose before file"
+          /></label>
+          <button data-paste="0" aria-label="Paste before JSON">
+            Paste JSON
+          </button>
+        </div>
+      </div>
+      <button
+        id="swap"
+        title="Swap comparison direction"
+        aria-label="Swap comparison direction"
+      >
+        ⇄
+      </button>
+      <div class="panel">
+        <small>02 &nbsp; AFTER</small>
+        <b id="newName"></b>
+        <div class="actions">
+          <label
+            >Choose file<input
+              type="file"
+              id="new"
+              accept=".json,application/json"
+              aria-label="Choose after file"
+          /></label>
+          <button data-paste="1" aria-label="Paste after JSON">
+            Paste JSON
+          </button>
+        </div>
+      </div>
     </section>
     <nav>
       <span id="status" role="status"></span>
-      <button id="reset">Load example</button>
-      <button id="swap">Swap files ⇄</button>
       <button id="md">Markdown ↓</button>
       <button id="save">JSON ↓</button>
     </nav>
+    <dialog id="paste" aria-labelledby="pasteTitle">
+      <h2 id="pasteTitle">Paste JSON</h2>
+      <p>Paste one IDL, up to 2 MiB. Processing stays in this tab.</p>
+      <textarea
+        id="source"
+        aria-labelledby="pasteTitle"
+        spellcheck="false"
+        autocomplete="off"
+        placeholder='{"address": "...", "metadata": {...}}'
+      ></textarea>
+      <p role="alert" id="pasteError"></p>
+      <div class="actions">
+        <button id="cancel">Cancel</button><button id="apply">Use JSON</button>
+      </div>
+    </dialog>
     <section class="results" aria-label="Report">
       <div class="tools">
         <div id="filters"></div>
@@ -310,8 +498,13 @@ button:disabled {
       <div id="rows"></div>
     </section>
     <footer>
-      Check program behavior and migration requirements separately. This report
-      compares declared interfaces only.
+      Review runtime behavior and migrations separately. &nbsp;
+      <a
+        href="https://github.com/mk-murayama/rattle-diff"
+        rel="noreferrer"
+        target="_blank"
+        >Rattle Diff on GitHub</a
+      >
     </footer>
   </main>
   <script>"use strict";
@@ -393,7 +586,17 @@ const RattleDiff = (() => {
     if (idl?.idl === "rattle/0.1") return "Rattle";
     if (idl?.idl === undefined && idl?.metadata?.spec === "0.1.0")
       return "Anchor";
-    throw new Error("Expected native rattle/0.1 or Anchor spec 0.1.0");
+    if (
+      idl?.idl === undefined &&
+      idl?.metadata?.spec === undefined &&
+      typeof idl?.version === "string" &&
+      typeof idl?.name === "string" &&
+      Array.isArray(idl?.instructions)
+    )
+      return "Legacy Anchor";
+    throw new Error(
+      "Expected Rattle 0.1, Anchor spec 0.1.0 or legacy Anchor IDL",
+    );
   }
 
   function checkTags(items, path, native) {
@@ -422,13 +625,36 @@ const RattleDiff = (() => {
     }
   }
 
-  function anchorAccounts(items, prefix = "") {
+  function anchorAccounts(items, legacy, prefix = "") {
     const out = [];
     for (const item of index(items, "accounts").values()) {
       const name = prefix + item.name;
       if (item.accounts !== undefined) {
-        out.push(...anchorAccounts(item.accounts, name + "."));
+        out.push(...anchorAccounts(item.accounts, legacy, name + "."));
       } else {
+        if (legacy) {
+          const { isMut, isSigner, isOptional = false, ...rest } = item;
+          if (
+            ["writable", "signer", "optional"].some((key) =>
+              Object.hasOwn(rest, key),
+            )
+          )
+            throw new Error("Mixed Anchor flag formats in " + name);
+          out.push({
+            ...rest,
+            name,
+            writable: isMut,
+            signer: isSigner,
+            optional: isOptional,
+          });
+          continue;
+        }
+        if (
+          ["isSigner", "isMut", "isOptional"].some((key) =>
+            Object.hasOwn(item, key),
+          )
+        )
+          throw new Error("Legacy flags in modern Anchor account " + name);
         const leaf = {
           signer: false,
           writable: false,
@@ -468,13 +694,43 @@ const RattleDiff = (() => {
 
   function normalize(idl, kind) {
     if (kind === "Rattle") return idl;
-    if (typeof idl.address !== "string" || !idl.address)
+    const legacy = kind === "Legacy Anchor";
+    if (!legacy && (typeof idl.address !== "string" || !idl.address))
       throw new Error("Missing Anchor program address");
     for (const group of ["instructions", "accounts", "events", "types"]) {
       index(
         idl[group] === undefined && group !== "instructions" ? [] : idl[group],
         group,
       );
+    }
+    if (legacy) {
+      // Older Anchor records names, privileges and inline types. Do not
+      // fabricate missing discriminators or merge distinct IDL dialects.
+      for (const group of ["instructions", "accounts", "events"]) {
+        for (const item of index(
+          idl[group] === undefined ? [] : idl[group],
+          group,
+        ).values()) {
+          if (Object.hasOwn(item, "discriminator"))
+            throw new Error("Unexpected explicit tag in legacy " + group);
+        }
+      }
+      const { address, ...metadata } = idl.metadata ?? {};
+      return {
+        ...idl,
+        metadata,
+        address: address ?? idl.address,
+        instructions: idl.instructions.map((ix) => ({
+          ...ix,
+          accounts: anchorAccounts(ix.accounts, true),
+        })),
+        accounts: (idl.accounts ?? []).map(anchorType),
+        types: (idl.types ?? []).map((item) =>
+          item.type?.kind === "alias"
+            ? { ...item, fields: [] }
+            : anchorType(item),
+        ),
+      };
     }
     checkTags(idl.instructions, "instructions", false);
     const { name, ...metadata } = idl.metadata;
@@ -483,7 +739,7 @@ const RattleDiff = (() => {
       metadata,
       instructions: idl.instructions.map((ix) => ({
         ...ix,
-        accounts: anchorAccounts(ix.accounts),
+        accounts: anchorAccounts(ix.accounts, false),
       })),
       accounts: (idl.accounts ?? []).map((a) => ({ ...a, fields: [] })),
       events: (idl.events ?? []).map((e) => ({ ...e, fields: [] })),
@@ -491,7 +747,8 @@ const RattleDiff = (() => {
     };
   }
 
-  function validate(idl, native) {
+  function validate(idl, kind) {
+    const native = kind === "Rattle";
     if (native) index(idl.instructions, "instructions", "discriminator");
     index(idl.errors ?? [], "errors", "code");
     const result = new Map();
@@ -501,7 +758,10 @@ const RattleDiff = (() => {
         section,
       );
       result.set(section, items);
-      if (section === "accounts" || section === "events")
+      if (
+        kind !== "Legacy Anchor" &&
+        (section === "accounts" || section === "events")
+      )
         checkTags(items.values(), section, native);
       for (const item of items.values()) {
         const path = section + "." + item.name;
@@ -528,6 +788,7 @@ const RattleDiff = (() => {
           ).values()) {
             if (
               typeof account.signer !== "boolean" ||
+              (kind !== "Rattle" && typeof account.optional !== "boolean") ||
               typeof account.writable !== "boolean"
             )
               throw new Error("Invalid account flags in " + path);
@@ -588,8 +849,8 @@ const RattleDiff = (() => {
       throw new Error("Compare files in the same IDL format");
     before = normalize(before, kind);
     after = normalize(after, kind);
-    const old = validate(before, kind === "Rattle"),
-      next = validate(after, kind === "Rattle");
+    const old = validate(before, kind),
+      next = validate(after, kind);
     const usage = new Map();
     collectUsage(old, usage);
     collectUsage(next, usage);
@@ -670,25 +931,29 @@ const RattleDiff = (() => {
     function ordered(a, b, path, account) {
       const earlier = a.map((x) => x.name),
         later = b.map((x) => x.name);
+      const positions = new Map(later.map((name, i) => [name, i]));
+      const moved = earlier.some(
+        (name, i) => positions.has(name) && positions.get(name) !== i,
+      );
+      const structural = moved || a.length !== b.length;
       if (!same(earlier, later)) {
-        const positions = new Map(later.map((name, i) => [name, i]));
-        const reorder = earlier.some(
-          (name, i) => positions.has(name) && positions.get(name) !== i,
-        );
-        const breaking = a.length !== b.length || reorder;
         add(
-          breaking ? "breaking" : "review",
+          structural ? "breaking" : "review",
           path,
-          breaking ? "Ordered fields changed" : "Names changed",
+          structural ? "Ordered fields changed" : "Names changed",
           earlier,
           later,
         );
       }
-      for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      // Compare the same account after an insertion or move. Only fall
+      // back to positional comparisons for a rename without movement.
+      for (let i = 0; i < a.length; i++) {
+        const j = structural ? positions.get(a[i].name) : i;
+        if (j === undefined) continue;
         properties(
           a[i],
-          b[i],
-          path + "[" + i + "]." + a[i].name,
+          b[j],
+          path + "[" + j + "]." + b[j].name,
           ["name"],
           account,
         );
@@ -723,7 +988,44 @@ const RattleDiff = (() => {
       (a, b) => levels.indexOf(a.level) - levels.indexOf(b.level),
     );
   }
-  function markdown(changes) {
+  // Guidance is derived from the declaration only, never from program state.
+  function guidance({ path, level, message }) {
+    if (message === "Removed")
+      return "Find callers that still depend on this declaration before removing it from the client.";
+    if (level === "added")
+      return "Regenerate clients that need this declaration. Existing clients can omit it.";
+    if (path.endsWith(".signer"))
+      return level === "breaking"
+        ? "Provide the required signature. Check that each caller can authorize this account, including CPI callers."
+        : "Verify that the handler still checks the intended authority before accepting unsigned calls.";
+    if (path.endsWith(".writable"))
+      return level === "breaking"
+        ? "Mark this account writable in transaction builders and in callers that pass it through CPI."
+        : "Check whether clients can pass this account read-only and reduce write locks.";
+    if (path.endsWith(".discriminator"))
+      return "Check the tag bytes used by encoders and decoders. Old data may no longer select the same declaration.";
+    if (path.endsWith(".address"))
+      return "Verify the target program and fixed addresses on the intended cluster before signing.";
+    if (message === "Names changed")
+      return "Regenerate named client bindings. Verify that renamed positions still carry the same values.";
+    if (path.endsWith(".accounts"))
+      return "Rebuild the ordered account metas for this instruction. Include callers that construct instructions manually.";
+    if (path.includes(".accounts["))
+      return "Check account derivation, permissions and ownership against the new rules with a previously valid transaction.";
+    if (path.includes(".args") || path.endsWith(".returns"))
+      return "Re-encode representative calls and compare their bytes. Check integer bounds and return decoders in old clients.";
+    if (path.startsWith("accounts.") || path.startsWith("layouts."))
+      return "Decode existing account bytes with the new layout. Confirm allocation, field offsets and whether stored data needs migration.";
+    if (path.startsWith("types."))
+      return "Test both readers and writers of this type. Check stored data and callers that embed it in other structures.";
+    if (path.startsWith("events."))
+      return "Check log parsers and indexers against both event versions.";
+    if (path.startsWith("errors."))
+      return "Update error mappings and confirm clients still handle the intended failure.";
+    return "Review the source change and test existing clients against the upgraded program.";
+  }
+
+  function markdown(changes, { explain = false } = {}) {
     // Character references keep user-provided names inside the table.
     const cell = (value) =>
       String(value).replace(
@@ -755,17 +1057,23 @@ const RattleDiff = (() => {
             " |",
         );
     }
+    if (explain && changes.length) {
+      rows.push("", "### Checks for reviewers", "");
+      for (const item of changes)
+        rows.push("- **" + cell(item.path) + "** — " + guidance(item));
+    }
     return rows.join("\n") + "\n";
   }
-  return { parse, stringify, compare, levels, format, markdown };
+  return { parse, stringify, compare, levels, format, markdown, guidance };
 })();
 
 if (typeof module !== "undefined") module.exports = RattleDiff;
 </script>
-  <script>const sample = [{"idl":"rattle/0.1","name":"before","instructions":[{"name":"read","discriminator":3,"accounts":[{"name":"viewer","signer":false,"writable":false},{"name":"meter","signer":false,"writable":false,"owner":"program","data":"Meter"}],"args":[{"name":"scale","type":"u64"}]}],"accounts":[{"name":"Meter","discriminator":[5,115,227,240,63,166,206,182],"size":8,"fields":[{"name":"value","type":"u64","offset":0}]}],"layouts":[],"events":[],"errors":[{"code":100,"name":"UnknownInstruction","msg":"The first byte of the instruction data names no instruction"},{"code":101,"name":"InstructionDataLength","msg":"The instruction data's length isn't what the arguments need"},{"code":2000,"name":"NotEnoughAccounts","msg":"Fewer accounts than the instruction declares"},{"code":2001,"name":"DuplicateAccount","msg":"A declared account is passed twice"},{"code":2002,"name":"MissingSignature","msg":"An account that must sign didn't"},{"code":2003,"name":"NotWritable","msg":"An account that must be writable was passed read-only"},{"code":2004,"name":"WrongOwner","msg":"An account has the wrong owner"},{"code":2005,"name":"DataTooSmall","msg":"An account's data is smaller than its type"},{"code":2006,"name":"WrongAddress","msg":"An account isn't the address it must be"},{"code":2007,"name":"WrongDiscriminator","msg":"An account's data doesn't start with its type's discriminator"},{"code":2008,"name":"WrongSeeds","msg":"An account isn't the address of its seeds"},{"code":2009,"name":"WrongMint","msg":"A token account is of another mint"},{"code":2010,"name":"WrongAuthority","msg":"A token account is owned by someone else"},{"code":2011,"name":"WrongAccountType","msg":"A mint or token account isn't one"},{"code":2012,"name":"NotInitialized","msg":"A mint or token account isn't initialized"},{"code":2013,"name":"Frozen","msg":"A token account is frozen"},{"code":2014,"name":"DiscriminatorAlreadySet","msg":"An account to initialize already has a discriminator"},{"code":2015,"name":"AccountInUse","msg":"An account to create already has data or an owner other than the system program"},{"code":2016,"name":"CloseIntoItself","msg":"An account to close is also the one to receive its lamports"},{"code":2017,"name":"HasOneMismatch","msg":"An account's data doesn't hold the key of the account it names"},{"code":2018,"name":"ConstraintFailed","msg":"An account's #[constraint] doesn't hold"},{"code":2019,"name":"ReallocTooLarge","msg":"An account would grow by more than 10,240 bytes in one instruction, or shrink below its type"}],"types":[],"encoding":{"instruction":"discriminator as 1 byte, then each argument in order as Borsh encodes it: integers little-endian, packed with no padding","bool":"1 byte, 0 or 1","bytes":"a u32 length, then the bytes; a string's must be UTF-8","option":"1 byte, 0 (None) or 1 (Some, then the value)","vec":"a u32 count, then the elements"}},{"idl":"rattle/0.1","name":"after","instructions":[{"name":"read","discriminator":3,"accounts":[{"name":"viewer","signer":true,"writable":false},{"name":"meter","signer":false,"writable":false,"owner":"program","data":"Meter"}],"args":[{"name":"scale","type":"u32"}]},{"name":"epoch","discriminator":4,"accounts":[{"name":"viewer","signer":true,"writable":false},{"name":"meter","signer":false,"writable":false,"owner":"program","data":"Meter"}],"args":[]}],"accounts":[{"name":"Meter","discriminator":[5,115,227,240,63,166,206,182],"size":16,"fields":[{"name":"value","type":"u64","offset":0},{"name":"epoch","type":"u64","offset":8}]}],"layouts":[],"events":[],"errors":[{"code":100,"name":"UnknownInstruction","msg":"The first byte of the instruction data names no instruction"},{"code":101,"name":"InstructionDataLength","msg":"The instruction data's length isn't what the arguments need"},{"code":2000,"name":"NotEnoughAccounts","msg":"Fewer accounts than the instruction declares"},{"code":2001,"name":"DuplicateAccount","msg":"A declared account is passed twice"},{"code":2002,"name":"MissingSignature","msg":"An account that must sign didn't"},{"code":2003,"name":"NotWritable","msg":"An account that must be writable was passed read-only"},{"code":2004,"name":"WrongOwner","msg":"An account has the wrong owner"},{"code":2005,"name":"DataTooSmall","msg":"An account's data is smaller than its type"},{"code":2006,"name":"WrongAddress","msg":"An account isn't the address it must be"},{"code":2007,"name":"WrongDiscriminator","msg":"An account's data doesn't start with its type's discriminator"},{"code":2008,"name":"WrongSeeds","msg":"An account isn't the address of its seeds"},{"code":2009,"name":"WrongMint","msg":"A token account is of another mint"},{"code":2010,"name":"WrongAuthority","msg":"A token account is owned by someone else"},{"code":2011,"name":"WrongAccountType","msg":"A mint or token account isn't one"},{"code":2012,"name":"NotInitialized","msg":"A mint or token account isn't initialized"},{"code":2013,"name":"Frozen","msg":"A token account is frozen"},{"code":2014,"name":"DiscriminatorAlreadySet","msg":"An account to initialize already has a discriminator"},{"code":2015,"name":"AccountInUse","msg":"An account to create already has data or an owner other than the system program"},{"code":2016,"name":"CloseIntoItself","msg":"An account to close is also the one to receive its lamports"},{"code":2017,"name":"HasOneMismatch","msg":"An account's data doesn't hold the key of the account it names"},{"code":2018,"name":"ConstraintFailed","msg":"An account's #[constraint] doesn't hold"},{"code":2019,"name":"ReallocTooLarge","msg":"An account would grow by more than 10,240 bytes in one instruction, or shrink below its type"}],"types":[],"encoding":{"instruction":"discriminator as 1 byte, then each argument in order as Borsh encodes it: integers little-endian, packed with no padding","bool":"1 byte, 0 or 1","bytes":"a u32 length, then the bytes; a string's must be UTF-8","option":"1 byte, 0 (None) or 1 (Some, then the value)","vec":"a u32 count, then the elements"}}];
+  <script>const sample = {"anchor":[{"address":"11111111111111111111111111111111","metadata":{"name":"before","version":"0.1.0","spec":"0.1.0","description":"Compiled by rattlec"},"instructions":[{"name":"read","discriminator":[3],"accounts":[{"name":"viewer","writable":false,"signer":false},{"name":"meter","writable":false,"signer":false}],"args":[{"name":"scale","type":"u64"}]}],"accounts":[{"name":"Meter","discriminator":[5,115,227,240,63,166,206,182]}],"events":[],"errors":[{"code":100,"name":"UnknownInstruction","msg":"The first byte of the instruction data names no instruction"},{"code":101,"name":"InstructionDataLength","msg":"The instruction data's length isn't what the arguments need"},{"code":2000,"name":"NotEnoughAccounts","msg":"Fewer accounts than the instruction declares"},{"code":2001,"name":"DuplicateAccount","msg":"A declared account is passed twice"},{"code":2002,"name":"MissingSignature","msg":"An account that must sign didn't"},{"code":2003,"name":"NotWritable","msg":"An account that must be writable was passed read-only"},{"code":2004,"name":"WrongOwner","msg":"An account has the wrong owner"},{"code":2005,"name":"DataTooSmall","msg":"An account's data is smaller than its type"},{"code":2006,"name":"WrongAddress","msg":"An account isn't the address it must be"},{"code":2007,"name":"WrongDiscriminator","msg":"An account's data doesn't start with its type's discriminator"},{"code":2008,"name":"WrongSeeds","msg":"An account isn't the address of its seeds"},{"code":2009,"name":"WrongMint","msg":"A token account is of another mint"},{"code":2010,"name":"WrongAuthority","msg":"A token account is owned by someone else"},{"code":2011,"name":"WrongAccountType","msg":"A mint or token account isn't one"},{"code":2012,"name":"NotInitialized","msg":"A mint or token account isn't initialized"},{"code":2013,"name":"Frozen","msg":"A token account is frozen"},{"code":2014,"name":"DiscriminatorAlreadySet","msg":"An account to initialize already has a discriminator"},{"code":2015,"name":"AccountInUse","msg":"An account to create already has data or an owner other than the system program"},{"code":2016,"name":"CloseIntoItself","msg":"An account to close is also the one to receive its lamports"},{"code":2017,"name":"HasOneMismatch","msg":"An account's data doesn't hold the key of the account it names"},{"code":2018,"name":"ConstraintFailed","msg":"An account's #[constraint] doesn't hold"},{"code":2019,"name":"ReallocTooLarge","msg":"An account would grow by more than 10,240 bytes in one instruction, or shrink below its type"}],"types":[{"name":"Meter","serialization":"bytemuck","repr":{"kind":"c"},"type":{"kind":"struct","fields":[{"name":"value","type":"u64"}]}}]},{"address":"11111111111111111111111111111111","metadata":{"name":"after","version":"0.1.0","spec":"0.1.0","description":"Compiled by rattlec"},"instructions":[{"name":"read","discriminator":[3],"accounts":[{"name":"viewer","writable":false,"signer":true},{"name":"meter","writable":false,"signer":false}],"args":[{"name":"scale","type":"u32"}]},{"name":"epoch","discriminator":[4],"accounts":[{"name":"viewer","writable":false,"signer":true},{"name":"meter","writable":false,"signer":false}],"args":[]}],"accounts":[{"name":"Meter","discriminator":[5,115,227,240,63,166,206,182]}],"events":[],"errors":[{"code":100,"name":"UnknownInstruction","msg":"The first byte of the instruction data names no instruction"},{"code":101,"name":"InstructionDataLength","msg":"The instruction data's length isn't what the arguments need"},{"code":2000,"name":"NotEnoughAccounts","msg":"Fewer accounts than the instruction declares"},{"code":2001,"name":"DuplicateAccount","msg":"A declared account is passed twice"},{"code":2002,"name":"MissingSignature","msg":"An account that must sign didn't"},{"code":2003,"name":"NotWritable","msg":"An account that must be writable was passed read-only"},{"code":2004,"name":"WrongOwner","msg":"An account has the wrong owner"},{"code":2005,"name":"DataTooSmall","msg":"An account's data is smaller than its type"},{"code":2006,"name":"WrongAddress","msg":"An account isn't the address it must be"},{"code":2007,"name":"WrongDiscriminator","msg":"An account's data doesn't start with its type's discriminator"},{"code":2008,"name":"WrongSeeds","msg":"An account isn't the address of its seeds"},{"code":2009,"name":"WrongMint","msg":"A token account is of another mint"},{"code":2010,"name":"WrongAuthority","msg":"A token account is owned by someone else"},{"code":2011,"name":"WrongAccountType","msg":"A mint or token account isn't one"},{"code":2012,"name":"NotInitialized","msg":"A mint or token account isn't initialized"},{"code":2013,"name":"Frozen","msg":"A token account is frozen"},{"code":2014,"name":"DiscriminatorAlreadySet","msg":"An account to initialize already has a discriminator"},{"code":2015,"name":"AccountInUse","msg":"An account to create already has data or an owner other than the system program"},{"code":2016,"name":"CloseIntoItself","msg":"An account to close is also the one to receive its lamports"},{"code":2017,"name":"HasOneMismatch","msg":"An account's data doesn't hold the key of the account it names"},{"code":2018,"name":"ConstraintFailed","msg":"An account's #[constraint] doesn't hold"},{"code":2019,"name":"ReallocTooLarge","msg":"An account would grow by more than 10,240 bytes in one instruction, or shrink below its type"}],"types":[{"name":"Meter","serialization":"bytemuck","repr":{"kind":"c"},"type":{"kind":"struct","fields":[{"name":"value","type":"u64"},{"name":"epoch","type":"u64"}]}}]}],"rattle":[{"idl":"rattle/0.1","name":"before","instructions":[{"name":"read","discriminator":3,"accounts":[{"name":"viewer","signer":false,"writable":false},{"name":"meter","signer":false,"writable":false,"owner":"program","data":"Meter"}],"args":[{"name":"scale","type":"u64"}]}],"accounts":[{"name":"Meter","discriminator":[5,115,227,240,63,166,206,182],"size":8,"fields":[{"name":"value","type":"u64","offset":0}]}],"layouts":[],"events":[],"errors":[{"code":100,"name":"UnknownInstruction","msg":"The first byte of the instruction data names no instruction"},{"code":101,"name":"InstructionDataLength","msg":"The instruction data's length isn't what the arguments need"},{"code":2000,"name":"NotEnoughAccounts","msg":"Fewer accounts than the instruction declares"},{"code":2001,"name":"DuplicateAccount","msg":"A declared account is passed twice"},{"code":2002,"name":"MissingSignature","msg":"An account that must sign didn't"},{"code":2003,"name":"NotWritable","msg":"An account that must be writable was passed read-only"},{"code":2004,"name":"WrongOwner","msg":"An account has the wrong owner"},{"code":2005,"name":"DataTooSmall","msg":"An account's data is smaller than its type"},{"code":2006,"name":"WrongAddress","msg":"An account isn't the address it must be"},{"code":2007,"name":"WrongDiscriminator","msg":"An account's data doesn't start with its type's discriminator"},{"code":2008,"name":"WrongSeeds","msg":"An account isn't the address of its seeds"},{"code":2009,"name":"WrongMint","msg":"A token account is of another mint"},{"code":2010,"name":"WrongAuthority","msg":"A token account is owned by someone else"},{"code":2011,"name":"WrongAccountType","msg":"A mint or token account isn't one"},{"code":2012,"name":"NotInitialized","msg":"A mint or token account isn't initialized"},{"code":2013,"name":"Frozen","msg":"A token account is frozen"},{"code":2014,"name":"DiscriminatorAlreadySet","msg":"An account to initialize already has a discriminator"},{"code":2015,"name":"AccountInUse","msg":"An account to create already has data or an owner other than the system program"},{"code":2016,"name":"CloseIntoItself","msg":"An account to close is also the one to receive its lamports"},{"code":2017,"name":"HasOneMismatch","msg":"An account's data doesn't hold the key of the account it names"},{"code":2018,"name":"ConstraintFailed","msg":"An account's #[constraint] doesn't hold"},{"code":2019,"name":"ReallocTooLarge","msg":"An account would grow by more than 10,240 bytes in one instruction, or shrink below its type"}],"types":[],"encoding":{"instruction":"discriminator as 1 byte, then each argument in order as Borsh encodes it: integers little-endian, packed with no padding","bool":"1 byte, 0 or 1","bytes":"a u32 length, then the bytes; a string's must be UTF-8","option":"1 byte, 0 (None) or 1 (Some, then the value)","vec":"a u32 count, then the elements"}},{"idl":"rattle/0.1","name":"after","instructions":[{"name":"read","discriminator":3,"accounts":[{"name":"viewer","signer":true,"writable":false},{"name":"meter","signer":false,"writable":false,"owner":"program","data":"Meter"}],"args":[{"name":"scale","type":"u32"}]},{"name":"epoch","discriminator":4,"accounts":[{"name":"viewer","signer":true,"writable":false},{"name":"meter","signer":false,"writable":false,"owner":"program","data":"Meter"}],"args":[]}],"accounts":[{"name":"Meter","discriminator":[5,115,227,240,63,166,206,182],"size":16,"fields":[{"name":"value","type":"u64","offset":0},{"name":"epoch","type":"u64","offset":8}]}],"layouts":[],"events":[],"errors":[{"code":100,"name":"UnknownInstruction","msg":"The first byte of the instruction data names no instruction"},{"code":101,"name":"InstructionDataLength","msg":"The instruction data's length isn't what the arguments need"},{"code":2000,"name":"NotEnoughAccounts","msg":"Fewer accounts than the instruction declares"},{"code":2001,"name":"DuplicateAccount","msg":"A declared account is passed twice"},{"code":2002,"name":"MissingSignature","msg":"An account that must sign didn't"},{"code":2003,"name":"NotWritable","msg":"An account that must be writable was passed read-only"},{"code":2004,"name":"WrongOwner","msg":"An account has the wrong owner"},{"code":2005,"name":"DataTooSmall","msg":"An account's data is smaller than its type"},{"code":2006,"name":"WrongAddress","msg":"An account isn't the address it must be"},{"code":2007,"name":"WrongDiscriminator","msg":"An account's data doesn't start with its type's discriminator"},{"code":2008,"name":"WrongSeeds","msg":"An account isn't the address of its seeds"},{"code":2009,"name":"WrongMint","msg":"A token account is of another mint"},{"code":2010,"name":"WrongAuthority","msg":"A token account is owned by someone else"},{"code":2011,"name":"WrongAccountType","msg":"A mint or token account isn't one"},{"code":2012,"name":"NotInitialized","msg":"A mint or token account isn't initialized"},{"code":2013,"name":"Frozen","msg":"A token account is frozen"},{"code":2014,"name":"DiscriminatorAlreadySet","msg":"An account to initialize already has a discriminator"},{"code":2015,"name":"AccountInUse","msg":"An account to create already has data or an owner other than the system program"},{"code":2016,"name":"CloseIntoItself","msg":"An account to close is also the one to receive its lamports"},{"code":2017,"name":"HasOneMismatch","msg":"An account's data doesn't hold the key of the account it names"},{"code":2018,"name":"ConstraintFailed","msg":"An account's #[constraint] doesn't hold"},{"code":2019,"name":"ReallocTooLarge","msg":"An account would grow by more than 10,240 bytes in one instruction, or shrink below its type"}],"types":[],"encoding":{"instruction":"discriminator as 1 byte, then each argument in order as Borsh encodes it: integers little-endian, packed with no padding","bool":"1 byte, 0 or 1","bytes":"a u32 length, then the bytes; a string's must be UTF-8","option":"1 byte, 0 (None) or 1 (Some, then the value)","vec":"a u32 count, then the elements"}}],"legacy":[{"version":"0.1.0","name":"meter","instructions":[{"name":"read","accounts":[{"name":"viewer","isMut":false,"isSigner":false},{"name":"meter","isMut":false,"isSigner":false}],"args":[{"name":"scale","type":"u64"}]}],"accounts":[{"name":"Meter","type":{"kind":"struct","fields":[{"name":"value","type":"u64"}]}}]},{"version":"0.2.0","name":"meter","instructions":[{"name":"read","accounts":[{"name":"viewer","isMut":false,"isSigner":true},{"name":"meter","isMut":false,"isSigner":false}],"args":[{"name":"scale","type":"u32"}]},{"name":"epoch","accounts":[{"name":"meter","isMut":false,"isSigner":false}],"args":[]}],"accounts":[{"name":"Meter","type":{"kind":"struct","fields":[{"name":"value","type":"u64"},{"name":"epoch","type":"u64"}]}}]}]};
 </script>
   <script>"use strict";
-const { parse, stringify, compare, levels, format, markdown } = RattleDiff;
+const { parse, stringify, compare, levels, format, markdown, guidance } =
+  RattleDiff;
 const el = (id) => document.getElementById(id);
 const create = (type, text) => {
   const node = document.createElement(type);
@@ -803,6 +1111,11 @@ function show(filter) {
       title,
       create("code", display(item.from) + " → " + display(item.to)),
     );
+    const details = document.createElement("details");
+    const summary = create("summary", "What to check");
+    summary.setAttribute("aria-label", "What to check for " + item.path);
+    details.append(summary, create("p", guidance(item)));
+    row.append(details);
     rows.append(row);
   }
   if (!rows.children.length)
@@ -816,42 +1129,69 @@ function show(filter) {
     );
 }
 
+const inputs = [el("old"), el("new")];
+const sides = ["Before", "After"];
+let sources = [null, null];
+let demo = "anchor";
+let pasteSide = 0;
+const maximum = 2 ** 21;
+
+function choose(i, file) {
+  demo = null;
+  sources[i] = file;
+  refresh();
+}
+
+async function read(file, i) {
+  try {
+    if (file.size > maximum) throw new Error("Choose a file up to 2 MiB.");
+    return parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(
+        await file.arrayBuffer(),
+      ),
+    );
+  } catch (error) {
+    throw new Error(sides[i] + " file — " + error.message);
+  }
+}
+
 async function refresh() {
   const current = ++generation;
   el("filters").replaceChildren();
   el("rows").replaceChildren();
   changes = [];
   el("search").value = "";
-  for (const id of ["md", "save", "swap", "search"]) el(id).disabled = true;
+  for (const id of ["md", "save", "search"]) el(id).disabled = true;
+  el("swap").disabled = !demo && !sources.some(Boolean);
   const status = el("status");
   status.className = "";
-  const files = [el("old").files[0], el("new").files[0]];
-  const example = files.every((f) => !f);
+  for (const button of document.querySelectorAll("[data-demo]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.demo === demo));
+  }
+  const extension = demo === "rattle" ? "" : "." + demo;
   ["oldName", "newName"].forEach((id, i) => {
-    el(id).textContent =
-      files[i]?.name ??
-      (example
-        ? ["before.json", "after.json"][reversed ? 1 - i : i]
-        : "Select a file");
+    const name = demo
+      ? ["before", "after"][reversed ? 1 - i : i] + extension + ".json"
+      : (sources[i]?.name ?? "Select an IDL");
+    el(id).textContent = name;
+    el(id).title = name;
   });
-  if (!example && !files.every(Boolean)) {
-    status.textContent = "Choose the other file to compare.";
+  if (!demo && !sources.every(Boolean)) {
+    status.textContent =
+      "Choose or paste the " + (sources[0] ? "after" : "before") + " IDL.";
     return;
   }
   try {
-    if (files.some((f) => f?.size > 2 ** 21))
-      throw new Error("Choose files up to 2 MiB.");
     status.textContent = "Reading files…";
-    const pair = example
+    const pair = demo
       ? reversed
-        ? [sample[1], sample[0]]
-        : sample
-      : await Promise.all(files.map(async (f) => parse(await f.text())));
+        ? [...sample[demo]].reverse()
+        : sample[demo]
+      : await Promise.all(sources.map(read));
     if (generation !== current) return;
     changes = compare(...pair);
-    status.textContent = example
-      ? "Meter example · Rattle"
-      : "Local files · " + format(pair[0]);
+    status.textContent =
+      (demo ? "Meter example" : "Local comparison") + " · " + format(pair[0]);
     for (const level of ["all", ...levels]) {
       const count = changes.filter(
         (c) => level === "all" || c.level === level,
@@ -865,38 +1205,71 @@ async function refresh() {
       el("filters").append(button);
     }
     show("all");
-    for (const id of ["md", "save", "swap", "search"]) el(id).disabled = false;
+    for (const id of ["md", "save", "search"]) el(id).disabled = false;
   } catch (error) {
     if (generation !== current) return;
     status.className = "error";
     status.textContent = error.message;
   }
 }
-el("old").onchange = el("new").onchange = refresh;
+inputs.forEach((input, i) => {
+  input.onchange = () => {
+    const file = input.files[0];
+    if (file) choose(i, file);
+    input.value = "";
+  };
+});
 el("search").oninput = () => show(active);
 el("swap").onclick = () => {
-  const a = el("old"),
-    b = el("new");
-  if (!a.files.length) reversed = !reversed;
-  else {
-    const oldList = a.files;
-    a.files = b.files;
-    b.files = oldList;
-  }
+  if (demo) reversed = !reversed;
+  else sources.reverse();
   refresh();
 };
-el("reset").onclick = () => {
-  reversed = false;
-  el("old").value = el("new").value = "";
-  refresh();
+for (const button of document.querySelectorAll("[data-demo]")) {
+  button.onclick = () => {
+    demo = button.dataset.demo;
+    sources = [null, null];
+    reversed = false;
+    refresh();
+  };
+}
+for (const button of document.querySelectorAll("[data-paste]")) {
+  button.onclick = () => {
+    pasteSide = Number(button.dataset.paste);
+    el("pasteTitle").textContent =
+      "Paste " + sides[pasteSide].toLowerCase() + " IDL";
+    el("pasteError").textContent = "";
+    el("paste").showModal();
+    el("source").focus();
+  };
+}
+el("paste").onclose = () => {
+  el("source").value = "";
+  el("pasteError").textContent = "";
+};
+el("cancel").onclick = () => el("paste").close();
+el("apply").onclick = () => {
+  const text = el("source").value;
+  const file = new File([text], "Pasted JSON", { type: "application/json" });
+  try {
+    if (file.size > maximum) throw new Error("Maximum input size is 2 MiB.");
+    format(parse(text));
+    choose(pasteSide, file);
+    el("paste").close();
+  } catch (error) {
+    el("pasteError").textContent = error.message;
+  }
 };
 function download(md) {
   const link = document.createElement("a");
   link.download = md ? "rattle-diff.md" : "rattle-diff.json";
   link.href = URL.createObjectURL(
-    new Blob([md ? markdown(changes) : stringify(changes, 2)], {
-      type: md ? "text/markdown" : "application/json",
-    }),
+    new Blob(
+      [md ? markdown(changes, { explain: true }) : stringify(changes, 2)],
+      {
+        type: md ? "text/markdown" : "application/json",
+      },
+    ),
   );
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);

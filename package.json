@@ -1,6 +1,6 @@
 {
   "name": "rattle-diff",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Offline Solana IDL comparison for Rattle and Anchor programs",
   "license": "MIT",
   "repository": "github:mk-murayama/rattle-diff",

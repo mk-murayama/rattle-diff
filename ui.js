@@ -1,5 +1,6 @@
 "use strict";
-const { parse, stringify, compare, levels, format, markdown } = RattleDiff;
+const { parse, stringify, compare, levels, format, markdown, guidance } =
+  RattleDiff;
 const el = (id) => document.getElementById(id);
 const create = (type, text) => {
   const node = document.createElement(type);
@@ -37,6 +38,11 @@ function show(filter) {
       title,
       create("code", display(item.from) + " → " + display(item.to)),
     );
+    const details = document.createElement("details");
+    const summary = create("summary", "What to check");
+    summary.setAttribute("aria-label", "What to check for " + item.path);
+    details.append(summary, create("p", guidance(item)));
+    row.append(details);
     rows.append(row);
   }
   if (!rows.children.length)
@@ -50,42 +56,69 @@ function show(filter) {
     );
 }
 
+const inputs = [el("old"), el("new")];
+const sides = ["Before", "After"];
+let sources = [null, null];
+let demo = "anchor";
+let pasteSide = 0;
+const maximum = 2 ** 21;
+
+function choose(i, file) {
+  demo = null;
+  sources[i] = file;
+  refresh();
+}
+
+async function read(file, i) {
+  try {
+    if (file.size > maximum) throw new Error("Choose a file up to 2 MiB.");
+    return parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(
+        await file.arrayBuffer(),
+      ),
+    );
+  } catch (error) {
+    throw new Error(sides[i] + " file — " + error.message);
+  }
+}
+
 async function refresh() {
   const current = ++generation;
   el("filters").replaceChildren();
   el("rows").replaceChildren();
   changes = [];
   el("search").value = "";
-  for (const id of ["md", "save", "swap", "search"]) el(id).disabled = true;
+  for (const id of ["md", "save", "search"]) el(id).disabled = true;
+  el("swap").disabled = !demo && !sources.some(Boolean);
   const status = el("status");
   status.className = "";
-  const files = [el("old").files[0], el("new").files[0]];
-  const example = files.every((f) => !f);
+  for (const button of document.querySelectorAll("[data-demo]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.demo === demo));
+  }
+  const extension = demo === "rattle" ? "" : "." + demo;
   ["oldName", "newName"].forEach((id, i) => {
-    el(id).textContent =
-      files[i]?.name ??
-      (example
-        ? ["before.json", "after.json"][reversed ? 1 - i : i]
-        : "Select a file");
+    const name = demo
+      ? ["before", "after"][reversed ? 1 - i : i] + extension + ".json"
+      : (sources[i]?.name ?? "Select an IDL");
+    el(id).textContent = name;
+    el(id).title = name;
   });
-  if (!example && !files.every(Boolean)) {
-    status.textContent = "Choose the other file to compare.";
+  if (!demo && !sources.every(Boolean)) {
+    status.textContent =
+      "Choose or paste the " + (sources[0] ? "after" : "before") + " IDL.";
     return;
   }
   try {
-    if (files.some((f) => f?.size > 2 ** 21))
-      throw new Error("Choose files up to 2 MiB.");
     status.textContent = "Reading files…";
-    const pair = example
+    const pair = demo
       ? reversed
-        ? [sample[1], sample[0]]
-        : sample
-      : await Promise.all(files.map(async (f) => parse(await f.text())));
+        ? [...sample[demo]].reverse()
+        : sample[demo]
+      : await Promise.all(sources.map(read));
     if (generation !== current) return;
     changes = compare(...pair);
-    status.textContent = example
-      ? "Meter example · Rattle"
-      : "Local files · " + format(pair[0]);
+    status.textContent =
+      (demo ? "Meter example" : "Local comparison") + " · " + format(pair[0]);
     for (const level of ["all", ...levels]) {
       const count = changes.filter(
         (c) => level === "all" || c.level === level,
@@ -99,38 +132,71 @@ async function refresh() {
       el("filters").append(button);
     }
     show("all");
-    for (const id of ["md", "save", "swap", "search"]) el(id).disabled = false;
+    for (const id of ["md", "save", "search"]) el(id).disabled = false;
   } catch (error) {
     if (generation !== current) return;
     status.className = "error";
     status.textContent = error.message;
   }
 }
-el("old").onchange = el("new").onchange = refresh;
+inputs.forEach((input, i) => {
+  input.onchange = () => {
+    const file = input.files[0];
+    if (file) choose(i, file);
+    input.value = "";
+  };
+});
 el("search").oninput = () => show(active);
 el("swap").onclick = () => {
-  const a = el("old"),
-    b = el("new");
-  if (!a.files.length) reversed = !reversed;
-  else {
-    const oldList = a.files;
-    a.files = b.files;
-    b.files = oldList;
-  }
+  if (demo) reversed = !reversed;
+  else sources.reverse();
   refresh();
 };
-el("reset").onclick = () => {
-  reversed = false;
-  el("old").value = el("new").value = "";
-  refresh();
+for (const button of document.querySelectorAll("[data-demo]")) {
+  button.onclick = () => {
+    demo = button.dataset.demo;
+    sources = [null, null];
+    reversed = false;
+    refresh();
+  };
+}
+for (const button of document.querySelectorAll("[data-paste]")) {
+  button.onclick = () => {
+    pasteSide = Number(button.dataset.paste);
+    el("pasteTitle").textContent =
+      "Paste " + sides[pasteSide].toLowerCase() + " IDL";
+    el("pasteError").textContent = "";
+    el("paste").showModal();
+    el("source").focus();
+  };
+}
+el("paste").onclose = () => {
+  el("source").value = "";
+  el("pasteError").textContent = "";
+};
+el("cancel").onclick = () => el("paste").close();
+el("apply").onclick = () => {
+  const text = el("source").value;
+  const file = new File([text], "Pasted JSON", { type: "application/json" });
+  try {
+    if (file.size > maximum) throw new Error("Maximum input size is 2 MiB.");
+    format(parse(text));
+    choose(pasteSide, file);
+    el("paste").close();
+  } catch (error) {
+    el("pasteError").textContent = error.message;
+  }
 };
 function download(md) {
   const link = document.createElement("a");
   link.download = md ? "rattle-diff.md" : "rattle-diff.json";
   link.href = URL.createObjectURL(
-    new Blob([md ? markdown(changes) : stringify(changes, 2)], {
-      type: md ? "text/markdown" : "application/json",
-    }),
+    new Blob(
+      [md ? markdown(changes, { explain: true }) : stringify(changes, 2)],
+      {
+        type: md ? "text/markdown" : "application/json",
+      },
+    ),
   );
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);

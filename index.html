@@ -22,29 +22,77 @@
         </svg>
         Rattle Diff</strong
       >
-      <span class="local">● &nbsp; Offline &nbsp; / &nbsp; v1.0</span>
+      <span class="local">● &nbsp; Offline &nbsp; / &nbsp; v1.1</span>
     </header>
-    <h1>Review interface changes</h1>
-    <p>Compare two Rattle or Anchor IDLs. Both files stay on this device.</p>
+    <h1>Review Solana IDL changes</h1>
+    <p>Compare Anchor or Rattle programs. Your files stay on this device.</p>
+    <div class="examples">
+      <span>Try an example</span>
+      <button data-demo="anchor" id="reset">Anchor</button>
+      <button data-demo="legacy">Legacy Anchor</button>
+      <button data-demo="rattle">Rattle</button>
+    </div>
     <section class="inputs" aria-label="Compare files">
-      <label
-        ><small>01 &nbsp; BEFORE</small><b id="oldName">before.json</b
-        ><span>Choose JSON</span
-        ><input type="file" id="old" accept=".json,application/json"
-      /></label>
-      <label
-        ><small>02 &nbsp; AFTER</small><b id="newName">after.json</b
-        ><span>Choose JSON</span
-        ><input type="file" id="new" accept=".json,application/json"
-      /></label>
+      <div class="panel">
+        <small>01 &nbsp; BEFORE</small>
+        <b id="oldName"></b>
+        <div class="actions">
+          <label
+            >Choose file<input
+              type="file"
+              id="old"
+              accept=".json,application/json"
+              aria-label="Choose before file"
+          /></label>
+          <button data-paste="0" aria-label="Paste before JSON">
+            Paste JSON
+          </button>
+        </div>
+      </div>
+      <button
+        id="swap"
+        title="Swap comparison direction"
+        aria-label="Swap comparison direction"
+      >
+        ⇄
+      </button>
+      <div class="panel">
+        <small>02 &nbsp; AFTER</small>
+        <b id="newName"></b>
+        <div class="actions">
+          <label
+            >Choose file<input
+              type="file"
+              id="new"
+              accept=".json,application/json"
+              aria-label="Choose after file"
+          /></label>
+          <button data-paste="1" aria-label="Paste after JSON">
+            Paste JSON
+          </button>
+        </div>
+      </div>
     </section>
     <nav>
       <span id="status" role="status"></span>
-      <button id="reset">Load example</button>
-      <button id="swap">Swap files ⇄</button>
       <button id="md">Markdown ↓</button>
       <button id="save">JSON ↓</button>
     </nav>
+    <dialog id="paste" aria-labelledby="pasteTitle">
+      <h2 id="pasteTitle">Paste JSON</h2>
+      <p>Paste one IDL, up to 2 MiB. Processing stays in this tab.</p>
+      <textarea
+        id="source"
+        aria-labelledby="pasteTitle"
+        spellcheck="false"
+        autocomplete="off"
+        placeholder='{"address": "...", "metadata": {...}}'
+      ></textarea>
+      <p role="alert" id="pasteError"></p>
+      <div class="actions">
+        <button id="cancel">Cancel</button><button id="apply">Use JSON</button>
+      </div>
+    </dialog>
     <section class="results" aria-label="Report">
       <div class="tools">
         <div id="filters"></div>
@@ -58,8 +106,13 @@
       <div id="rows"></div>
     </section>
     <footer>
-      Check program behavior and migration requirements separately. This report
-      compares declared interfaces only.
+      Review runtime behavior and migrations separately. &nbsp;
+      <a
+        href="https://github.com/mk-murayama/rattle-diff"
+        rel="noreferrer"
+        target="_blank"
+        >Rattle Diff on GitHub</a
+      >
     </footer>
   </main>
   <script src="diff.js"></script>

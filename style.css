@@ -54,43 +54,70 @@ footer,
   color: #4d645e;
   margin: 0;
 }
+
+.examples,
+.actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.examples {
+  margin-top: 18px;
+}
+.examples span {
+  font-size: 14px;
+  color: #58706a;
+  margin-right: 6px;
+}
+.examples button {
+  padding: 5px 12px;
+  border-radius: 40px;
+  border: 1px solid #cfdbd4;
+  font-size: 13px;
+}
+.examples [aria-pressed="true"] {
+  color: #124738;
+  border-color: #91bfac;
+  background: #def3e6;
+}
 .inputs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-top: 26px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  margin-top: 18px;
 }
-label,
-.results {
+.panel,
+.results,
+dialog {
   border: 1px solid #d4dcd6;
   background: white;
   border-radius: 14px;
 }
-label {
+.panel {
+  padding: 16px 20px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  position: relative;
-  padding: 20px 22px;
-  gap: 4px 8px;
-  cursor: pointer;
+  gap: 3px 8px;
 }
-label:hover,
-label:focus-within {
-  outline: 2px solid #25775e;
-}
-label b {
+.panel b {
+  grid-row: 2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 18px;
+  font-size: 17px;
+}
+.panel .actions {
+  grid-column: 2;
+  grid-row: 1/3;
 }
 small {
-  grid-column: 1/-1;
   color: #58706a;
   letter-spacing: 1px;
 }
-label span,
+label,
 button {
   font: 600 14px system-ui;
   border: 0;
@@ -100,8 +127,87 @@ button {
   border-radius: 8px;
   padding: 10px 13px;
 }
-label span {
+label {
+  position: relative;
   background: #e8f3ed;
+}
+label:hover,
+label:focus-within {
+  outline: 2px solid #25775e;
+}
+.panel button,
+.panel label {
+  font-size: 13px;
+  padding: 9px;
+}
+#swap {
+  font-size: 22px;
+  padding: 5px 9px;
+}
+#swap:hover {
+  background: #e0ede6;
+}
+dialog {
+  width: min(640px, 94vw);
+  padding: 24px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #142f2b66;
+}
+dialog h2 {
+  margin-top: 0;
+}
+dialog textarea {
+  display: block;
+  width: 100%;
+  min-height: 34vh;
+  resize: vertical;
+  font: 14px/1.5 monospace;
+  border-radius: 8px;
+  border: 1px solid #bbc9c2;
+  margin: 14px 0;
+  padding: 14px;
+}
+dialog .actions {
+  justify-content: flex-end;
+}
+#pasteError {
+  color: #a5270e;
+  overflow-wrap: anywhere;
+}
+#apply {
+  background: #143f36;
+  color: white;
+}
+#status {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+a {
+  color: #145141;
+}
+details {
+  grid-column: 2 / -1;
+  font-size: 14px;
+  color: #3a594f;
+}
+summary {
+  cursor: pointer;
+  color: #256548;
+  font-weight: 600;
+  font-size: 13px;
+}
+details[open] {
+  background: #f3f8f4;
+  padding: 12px 16px;
+  border-radius: 8px;
+}
+details p {
+  margin-top: 6px;
+}
+article {
+  row-gap: 6px;
 }
 input[type="file"] {
   position: absolute;
@@ -142,7 +248,7 @@ article {
   border-top: 1px solid #e3e8e3;
   display: grid;
   grid-template-columns: 95px minmax(0, 1fr) minmax(160px, 35%);
-  gap: 15px;
+  gap: 6px 15px;
   align-items: center;
   padding: 17px 22px;
 }
@@ -189,7 +295,6 @@ footer {
   main {
     padding: 0 16px 24px;
   }
-  .inputs,
   article {
     grid-template-columns: 1fr;
     gap: 10px;
@@ -213,9 +318,6 @@ footer {
   header strong {
     font-size: 18px;
     gap: 7px;
-  }
-  label {
-    padding: 14px;
   }
 }
 
@@ -248,5 +350,43 @@ button:disabled {
   }
   nav button {
     padding: 8px;
+  }
+}
+
+@media (max-width: 980px) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel .actions {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 5px;
+  }
+}
+@media (max-width: 700px) {
+  .examples span {
+    width: 100%;
+  }
+  .examples button {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .inputs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .panel {
+    padding: 10px 14px;
+  }
+  #swap {
+    justify-self: center;
+    transform: rotate(90deg);
+    padding: 0 3px;
+  }
+  details {
+    grid-column: 1;
+  }
+  h1 {
+    margin-top: 24px;
   }
 }

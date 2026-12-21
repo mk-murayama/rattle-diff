@@ -1,0 +1,23 @@
+{
+  "version": "0.1.0",
+  "name": "meter",
+  "instructions": [
+    {
+      "name": "read",
+      "accounts": [
+        { "name": "viewer", "isMut": false, "isSigner": false },
+        { "name": "meter", "isMut": false, "isSigner": false }
+      ],
+      "args": [{ "name": "scale", "type": "u64" }]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Meter",
+      "type": {
+        "kind": "struct",
+        "fields": [{ "name": "value", "type": "u64" }]
+      }
+    }
+  ]
+}
